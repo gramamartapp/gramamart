@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>గ్రామ మార్ట్ — హోమ్ డెలివరీ యాప్</title>
+<meta name="claude:search" content="A multi-store village grocery home-delivery app in Telugu. It talks to a Google Sheet through Apps Script. Customers log in with a mobile number and name, allow location, and see only the stores whose delivery radius covers them, then browse groceries, vegetables and fruits with MRP, discounts and offers and order with cash on delivery or UPI. Admins call customers to confirm orders, and a main admin adds stores at different locations with their own radius, products, prices and delivery settings. Similar to a small BigBasket or kirana delivery app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f8f2,#0f1a12);--card:light-dark(#fff,#18261b);--ink:light-dark(#13261a,#e8f2e9);--mute:light-dark(#5d6f62,#9fb3a4);--g:#1f8a3b;--gd:light-dark(#11612a,#7fd795);--acc:#ff7a00;--line:light-dark(#dfe7da,#2a3d2f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Telugu","Inter",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.p{background:var(--g);color:#fff}.o{background:var(--acc);color:#fff}.s{background:transparent;color:var(--gd);border:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.hide{display:none!important}.mute{color:var(--mute);font-size:14px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--g);color:#fff}
+header .wrap{display:flex;align-items:center;gap:10px;min-height:64px;flex-wrap:wrap;padding-block:6px}
+header h1{font-size:22px;font-weight:800;flex:1}
+header h1 small{display:block;font-size:13px;font-weight:400;opacity:.9}
+header button{background:rgba(255,255,255,.16);color:#fff}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);max-width:92vw;background:#13261a;color:#fff;padding:12px 18px;border-radius:12px;z-index:20;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25)}#toast.bad{background:#b3261e}
+body.busy::before{content:"";position:fixed;top:0;left:0;height:4px;width:40%;background:var(--acc);z-index:30;animation:ld 1s linear infinite}@keyframes ld{from{left:-40%}to{left:100%}}
+.demo{background:light-dark(#fff3e6,#2b1d0d);color:light-dark(#7a3d00,#ffc68a);font-size:13px;text-align:center;padding:6px 16px}
+</style>
+<header><div class="wrap">
+  <h1>గ్రామ మార్ట్ <small id="sub">మీ ఊరి కిరాణా · కూరగాయలు · పండ్లు — ఇంటి వద్దకే</small></h1>
+  <button id="storeBtn" class="hide">స్టోర్ మార్చు</button>
+  <button id="cartBtn" class="hide">కార్ట్ <b id="cartN">0</b></button>
+  <button id="logout" class="hide">లాగౌట్</button>
+</div></header>
+<div class="demo hide" id="setupMsg">సర్వర్ లింక్ దొరకలేదు. config.json లో Apps Script లింక్ పెట్టండి లేదా ఇంటర్నెట్ చెక్ చేయండి.</div>
+
+<style>
+#login{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;padding:32px 16px}
+.hero{background:var(--g);color:#fff;border-radius:24px;padding:28px;min-height:340px;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+.hero h2{font-size:clamp(28px,5vw,46px);font-weight:800;max-width:14ch}
+.hero p{max-width:40ch;opacity:.92;margin:0}
+.chips{font-size:13px;display:flex;flex-wrap:wrap;gap:8px}.chips span{background:rgba(255,255,255,.18);padding:6px 12px;border-radius:99px}
+#lf{display:grid;gap:12px}
+@media(max-width:760px){#login{grid-template-columns:1fr}}
+</style>
+<section id="login" class="wrap">
+  <div class="hero">
+    <svg viewBox="0 0 320 120" width="100%" style="max-width:420px" aria-hidden="true">
+      <circle cx="160" cy="60" r="56" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="3" stroke-dasharray="6 6"/>
+      <circle cx="160" cy="60" r="32" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-dasharray="6 6"/>
+      <path d="M160 24c-13 0-22 10-22 22 0 17 22 40 22 40s22-23 22-40c0-12-9-22-22-22z" fill="#ff7a00"/><circle cx="160" cy="46" r="8" fill="#fff"/>
+      <path d="M30 70h60l-6 30H36z" fill="#ffb347"/><circle cx="48" cy="62" r="10" fill="#e53935"/><circle cx="70" cy="62" r="9" fill="#fbc02d"/>
+      <path d="M232 76h60v26h-60z" fill="#fff"/><path d="M228 76l34-22 34 22z" fill="#ffb347"/><path d="M254 84h16v18h-16z" fill="#1f8a3b"/>
+    </svg>
+    <div><h2>మీ దగ్గరి స్టోర్, మీ ఇంటి వద్దకే</h2>
+    <p>లొకేషన్ ఆన్ చేస్తే మీ ప్రాంతానికి డెలివరీ చేసే స్టోర్ వెంటనే కనిపిస్తుంది. కిరాణా, కూరగాయలు, పండ్లు, పాలు — అన్నీ ఒకే చోట.</p></div>
+    <div class="chips"><span>దగ్గరి స్టోర్ ఆటోమేటిక్‌గా</span><span>రోజూ ఆఫర్లు</span><span>క్యాష్ ఆన్ డెలివరీ</span><span>UPI</span></div>
+  </div>
+  <form id="lf" class="card">
+    <h3 style="font-size:24px">లాగిన్</h3>
+    <label>మొబైల్ నంబర్<input id="mob" inputmode="numeric" maxlength="10" placeholder="10 అంకెల నంబర్" autocomplete="tel"></label>
+    <label id="nameBox">మీ పేరు<input id="nm" placeholder="ఉదా: రమేష్" autocomplete="name"></label>
+    <label id="pinBox" class="hide">అడ్మిన్ PIN<input id="pin" type="password" inputmode="numeric" maxlength="6"></label>
+    <button class="p" id="lbtn">లాగిన్ అవ్వండి</button>
+    <p class="mute" style="margin:0">OTP అవసరం లేదు. మొదటి ఆర్డర్ వచ్చినప్పుడు స్టోర్ నుంచి మీకు ఫోన్ చేసి కన్ఫర్మ్ చేస్తాము.</p>
+    <p id="lmsg" class="mute" style="margin:0;color:#b3261e"></p>
+  </form>
+</section>
+
+<style>
+#pick{padding:24px 16px 40px;display:grid;gap:16px}
+.locbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.pin{width:64px;height:64px;border-radius:50%;background:var(--acc);display:grid;place-items:center}
+.stores{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.sc{display:grid;gap:6px;text-align:start;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:16px;padding:16px;min-height:0}
+.sc:hover{border-color:var(--g)}
+.sc b{font-size:18px}.km{font-family:Inter,sans-serif;font-weight:800;color:var(--gd)}
+.cl{color:#b3261e;font-weight:700;font-size:14px}
+.rad{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.rad i{display:block;height:100%;background:var(--g)}
+</style>
+<section id="pick" class="wrap hide">
+  <div class="card locbox">
+    <div class="pin"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg></div>
+    <div><h3 style="font-size:22px">మీ దగ్గరి స్టోర్</h3><p id="locMsg" class="mute" style="margin:4px 0 10px">లొకేషన్ ఇస్తే మీ ప్రాంతానికి డెలివరీ చేసే స్టోర్లు మాత్రమే చూపిస్తాము.</p>
+    <button class="o" id="locBtn">లొకేషన్ ఆన్ చేయండి</button></div>
+  </div>
+  <div id="nearList"></div>
+  <div class="card" id="villBox"><h3>లొకేషన్ రాలేదా? మీ గ్రామం ఎంచుకోండి</h3>
+    <div class="row" style="margin-top:10px;flex-wrap:nowrap"><select id="villSel"></select><button class="p" id="villGo" style="flex:none">చూడండి</button></div>
+    <p id="villMsg" class="mute"></p></div>
+</section>
+
+<style>
+#shop{padding:20px 16px 40px}
+.shut{background:#b3261e;color:#fff;padding:10px 16px;border-radius:12px;margin-bottom:12px}
+.cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
+.cats button{flex:none;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.cats button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:12px}
+.it{display:flex;flex-direction:column;gap:6px;position:relative}
+.it .ic{height:76px;border-radius:12px;display:grid;place-items:center;font-size:28px;font-weight:800;color:#fff}
+.it b{font-size:18px}
+.off{position:absolute;top:8px;left:8px;background:var(--acc);color:#fff;font-size:13px;font-weight:800;padding:2px 8px;border-radius:8px}
+.mrp{text-decoration:line-through;color:var(--mute);font-size:14px;font-weight:400;margin-left:6px}
+.tag{font-size:13px;color:light-dark(#b45300,#ffb366);font-weight:700}.save{color:var(--gd);font-weight:700}
+.qty{display:flex;align-items:center;gap:6px}.qty button{padding:0;width:44px}.qty span{flex:1;text-align:center;font-weight:700}
+.offers{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin-bottom:12px}
+.offers div{flex:none;scroll-snap-align:start;background:var(--acc);color:#fff;border-radius:14px;padding:12px 16px;font-weight:700;max-width:300px}
+.sinfo{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.tabs button.on{background:var(--g);color:#fff}
+.bar{position:sticky;bottom:0;background:var(--g);color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+</style>
+<section id="shop" class="wrap hide">
+  <div class="tabs"><button class="s on" data-t="buy">కొనుగోలు</button><button class="s" data-t="my">నా ఆర్డర్లు</button><button class="s" data-t="subs">రోజువారీ పాలు</button></div>
+  <div id="buy">
+    <div class="sinfo mute" id="sinfo"></div>
+    <div id="monthly"></div>
+    <div id="shut" class="shut hide">ఈ స్టోర్ ప్రస్తుతం మూసి ఉంది. ఆర్డర్లు తర్వాత తీసుకుంటాము.</div>
+    <div class="offers" id="offers"></div>
+    <input id="q" placeholder="వెతకండి: బియ్యం, టమాటా, పాలు…" style="margin-bottom:10px">
+    <div class="cats" id="cats"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <div id="my" class="hide"></div>
+  <div id="subs" class="hide"></div>
+</section>
+<div id="sbar" class="bar hide"><span id="sbarT"></span><button class="o" id="goCart">కార్ట్ చూడండి</button></div>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:end center;z-index:9}
+.dlg .card{width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;display:grid;gap:12px}
+.tot{font-size:20px;font-weight:800}
+.pay label{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:6px}
+.pay input{width:auto;min-height:0}
+.prog{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.prog i{display:block;height:100%;background:var(--acc)}
+</style>
+<div id="cartD" class="dlg hide"><div class="card" id="cartC"></div></div>
+
+<style>
+#admin{padding:20px 16px 40px}
+.abar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.abar select{max-width:340px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stats div{background:var(--g);color:#fff;border-radius:16px;padding:14px}.stats b{display:block;font-size:30px;font-family:Inter,sans-serif}
+.ord{display:grid;gap:8px;margin-bottom:12px}
+.st{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;background:var(--line);color:var(--ink)}
+.st.new{background:var(--acc);color:#fff}.st.ok{background:#1565c0;color:#fff}.st.way{background:#6a1b9a;color:#fff}.st.done{background:var(--g);color:#fff}.st.cx{background:#b3261e;color:#fff}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.call{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--g);color:#fff;font-weight:700;text-decoration:none}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}td input{min-height:40px}
+.sw{display:flex;align-items:center;gap:10px}.sw input{width:22px;height:22px;min-height:0}
+a{color:var(--gd)}
+.chips2{display:flex;gap:8px;flex-wrap:wrap}.chips2 label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-height:44px;cursor:pointer}
+.chips2 input{width:auto;min-height:0}.chips2 label:has(input:checked){border-color:var(--g);background:light-dark(#e6f4ea,#1d3a24)}
+.mcard{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:light-dark(#e6f4ea,#1d3a24);border-radius:14px;padding:12px 16px;margin-bottom:12px}
+.big{font-size:30px;font-weight:800;font-family:Inter,sans-serif}
+.note{background:light-dark(#fff3e6,#2b1d0d);color:light-dark(#7a3d00,#ffc68a);border-radius:12px;padding:10px 14px;font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<section id="admin" class="wrap hide">
+  <div class="abar"><b id="role"></b><select id="aStore"></select><button class="s" id="refresh">రిఫ్రెష్</button><span class="mute" id="lastUp"></span></div>
+  <div class="tabs" id="atabs"><button class="s on" data-a="orders">ఆర్డర్లు</button><button class="s" data-a="plan">రేపటి జాబితా</button><button class="s" data-a="phone">+ ఫోన్ ఆర్డర్</button><button class="s" data-a="asubs">పాల సబ్‌స్క్రిప్షన్లు</button><button class="s" data-a="khata">ఖాతాలు</button><button class="s" data-a="prods">ప్రొడక్ట్స్</button><button class="s" data-a="set">స్టోర్ సెట్టింగ్స్</button><button class="s" data-a="stores" id="tabStores">అన్ని స్టోర్లు</button></div>
+  <div class="stats" id="stats"></div>
+  <div id="orders"></div>
+  <div id="plan" class="hide"></div>
+  <div id="phone" class="hide"></div>
+  <div id="asubs" class="hide"></div>
+  <div id="khata" class="hide"></div>
+  <div id="prods" class="hide"></div>
+  <div id="set" class="hide"></div>
+  <div id="stores" class="hide"></div>
+</section>
+
+<div id="toast" class="hide" role="status" aria-live="polite"></div>
+<script>
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+{
+// ▼▼ మీ GitHub Pages config.json లింక్ ఇక్కడ పెట్టండి (Google అకౌంట్ మారినా ఇది మారదు) ▼▼
+const CONFIG_URL='https://gramamartapp.github.io/gramamart/config.json';
+// ▲▲▲▲
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS=[['all','అన్నీ','#455a64'],['kirana','కిరాణా','#8d6e63'],['veg','కూరగాయలు','#2e7d32'],['fruit','పండ్లు','#ef6c00'],['milk','పాలు & డెయిరీ','#1565c0'],['home','ఇంటి అవసరాలు','#6a1b9a'],['personal','వ్యక్తిగత అవసరాలు','#ad1457']];
+const catName=c=>(CATS.find(x=>x[0]===c)||[0,'ఇతరాలు'])[1];
+const STAT={new:['ఫోన్ కన్ఫర్మేషన్ పెండింగ్','new'],ok:['ధృవీకరించారు','ok'],way:['డెలివరీకి బయలుదేరింది','way'],done:['డెలివరీ అయింది','done'],cx:['రద్దు','cx']};
+const PM={COD:'క్యాష్ ఆన్ డెలివరీ',UPI:'UPI',KHATA:'ఖాతా (ఉద్దెర)'};
+const DEF={open:true,minOrder:100,free:499,fee:30,cod:true,upi:true,upiId:'',discPct:0,discMin:0,offers:'',time:'',radius:5,villages:'',phone:'',addr:'',adminMob:'',pin:'',name:'',lat:'',lng:'',slots:'ఉదయం 7–9, సాయంత్రం 5–7',preCats:'veg,fruit',preCut:21,subCats:'milk',khata:false};
+const LS={get(k){try{return JSON.parse(localStorage.getItem('gm.'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('gm.'+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem('gm.'+k)}catch(e){}}};
+const rs=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const km=(a,b)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const kmT=d=>d<1?Math.round(d*1000)+' మీ.':d.toFixed(1)+' కి.మీ';
+const hasLL=s=>s&&typeof s.lat==='number'&&typeof s.lng==='number'&&!isNaN(s.lat)&&!isNaN(s.lng);
+const when=t=>new Date(t).toLocaleString('te-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const dayKey=t=>new Date(t).toDateString();
+const p2=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const addD=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return ymd(d)};
+const dayLbl=d=>d===addD(0)?'ఈరోజు':d===addD(1)?'రేపు':d===addD(2)?'ఎల్లుండి':new Date(d+'T12:00:00').toLocaleDateString('te-IN',{day:'numeric',month:'short',weekday:'short'});
+const monLbl=m=>new Date(m+'-15T12:00:00').toLocaleDateString('te-IN',{month:'long',year:'numeric'});
+const csv=v=>String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
+
+let API=null,ses=null,S=null,stores=[],prods=[],cart={},cat='all',af='all',dfil='all',orders=[],aStores=[],adminFlag={},kh={limit:0,balance:0};
+
+// ---------- సహాయకాలు ----------
+let tt;function toast(t,bad){const el=$('#toast');el.textContent=t;el.className=bad?'bad':'';clearTimeout(tt);tt=setTimeout(()=>el.className='hide',bad?5000:2500)}
+let busyN=0;const busy=on=>{busyN=Math.max(0,busyN+(on?1:-1));document.body.classList.toggle('busy',busyN>0)};
+async function loadApi(){let a=LS.get('api');
+  for(const u of [CONFIG_URL,'config.json']){if(u.includes('YOUR-GITHUB-NAME'))continue;
+    try{const c=await(await fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'})).json();if(c&&typeof c.api==='string'&&c.api.startsWith('https://')){a=c.api;break}}catch(e){}}
+  if(a)LS.set('api',a);return a}
+async function api(a,d={},quiet){if(!API)throw new Error('సర్వర్ లింక్ లేదు.');if(!quiet)busy(true);
+  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a,token:ses&&ses.token,...d})});
+    let j;try{j=await r.json()}catch(e){throw new Error('సర్వర్ నుంచి సరైన జవాబు రాలేదు.')}
+    if(!j.ok){if(j.error==='SESSION'){toast('లాగిన్ సమయం అయిపోయింది. మళ్ళీ లాగిన్ అవ్వండి.',1);setTimeout(logout,1500)}throw new Error(j.error)}
+    return j.data}
+  catch(e){if(e instanceof TypeError)throw new Error('ఇంటర్నెట్ కనెక్షన్ లేదు. మళ్ళీ ప్రయత్నించండి.');throw e}
+  finally{if(!quiet)busy(false)}}
+const run=fn=>async(...x)=>{try{await fn(...x)}catch(e){toast(e.message,1)}};
+function getLoc(ok,bad){try{if(!navigator.geolocation)return bad('ఈ ఫోన్‌లో లొకేషన్ సపోర్ట్ లేదు.');
+  navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),e=>bad(e.code===1?'లొకేషన్ పర్మిషన్ ఇవ్వలేదు. ఫోన్ సెట్టింగ్స్‌లో ఈ యాప్‌కి లొకేషన్ అనుమతి ఇవ్వండి.':'లొకేషన్ దొరకలేదు. GPS ఆన్ చేసి మళ్ళీ ప్రయత్నించండి.'),{enableHighAccuracy:true,timeout:12000,maximumAge:60000})}catch(e){bad('ఇక్కడ లొకేషన్ అనుమతి దొరకదు.')}}
+// డెలివరీ రోజులు: కూరగాయలు/పండ్లు ఉంటే ముందు రోజే ఆర్డర్
+function dayOpts(st,cats){const pre=csv(st.preCats),has=cats.some(c=>pre.includes(c)),min=has?(new Date().getHours()>=st.preCut?2:1):0;return{has,days:[min,min+1,min+2].map(addD)}}
+const dayPick=(name,st,cats,sel)=>{const o=dayOpts(st,cats),v=o.days.includes(sel)?sel:o.days[0];return `<div class="chips2">${o.days.map(d=>`<label><input type="radio" name="${name}" value="${d}" ${d===v?'checked':''}> ${dayLbl(d)}</label>`).join('')}</div>${o.has?`<p class="note" style="margin:0">కూరగాయలు/పండ్లు ముందు రోజు ఆర్డర్ చేయాలి — రాత్రి ${st.preCut}:00 లోపు ఆర్డర్ చేస్తే రేపు ఉదయం తాజాగా తెస్తాము.</p>`:''}`};
+const slotPick=(name,st,sel)=>{const l=csv(st.slots);return l.length?`<div class="chips2">${l.map((s,i)=>`<label><input type="radio" name="${name}" value="${esc(s)}" ${(sel?s===sel:i===0)?'checked':''}> ${esc(s)}</label>`).join('')}</div>`:''};
+const radio=n=>{const e=document.querySelector(`[name="${n}"]:checked`);return e?e.value:''};
+
+// ---------- లాగిన్ ----------
+async function checkAdmin(m){if(!(m in adminFlag)){try{adminFlag[m]=await api('adminCheck',{m},true)}catch(e){adminFlag[m]=false}}return adminFlag[m]}
+const mobChk=async()=>{const m=$('#mob').value.trim();let a=false;if(/^[6-9]\d{9}$/.test(m))a=await checkAdmin(m);if($('#mob').value.trim()!==m)return;$('#pinBox').classList.toggle('hide',!a);$('#nameBox').classList.toggle('hide',a)};
+['input','change'].forEach(ev=>$('#mob').addEventListener(ev,mobChk));
+$('#lf').addEventListener('submit',run(async e=>{e.preventDefault();const m=$('#mob').value.trim(),err=t=>{$('#lmsg').textContent=t};err('');
+  if(!/^[6-9]\d{9}$/.test(m))return err('సరైన 10 అంకెల మొబైల్ నంబర్ ఇవ్వండి.');
+  try{if(await checkAdmin(m)){const d=await api('adminLogin',{m,pin:$('#pin').value});ses={m,role:d.role,token:d.token}}
+    else{const n=$('#nm').value.trim();if(n.length<2)return err('మీ పేరు ఇవ్వండి.');const c=await api('login',{m,name:n});ses={m,role:'cust',name:c.name,cust:c}}}
+  catch(x){return err(x.message)}
+  LS.set('ses',ses);await start()}));
+async function start(){$('#login').classList.add('hide');$('#logout').classList.remove('hide');
+  if(ses.role==='cust'){try{ses.cust=await api('login',{m:ses.m,name:ses.name});LS.set('ses',ses)}catch(e){if(/అడ్మిన్/.test(e.message))return logout()}
+    stores=await api('stores');$('#sub').textContent='నమస్తే '+ses.name;const c=ses.cust;
+    if(c.sid&&stores.some(s=>s.id===c.sid))await openStore(c.sid);else showPick()}
+  else{$('#admin').classList.remove('hide');await initAdmin()}}
+function logout(){LS.del('ses');location.reload()}
+$('#logout').onclick=logout;
+const cust=()=>ses.cust;
+function saveCust(f){Object.assign(ses.cust,f);LS.set('ses',ses);api('saveCustomer',{m:ses.m,...f},true).catch(()=>{})}
+
+// ---------- దగ్గరి స్టోర్ ----------
+function showPick(){$('#shop').classList.add('hide');$('#sbar').classList.add('hide');$('#cartBtn').classList.add('hide');$('#storeBtn').classList.add('hide');$('#pick').classList.remove('hide');
+  const c=cust();if(c.loc)listNear(c.loc,false);
+  const vs=[...new Set(stores.flatMap(s=>csv(s.villages)))].sort();
+  $('#villSel').innerHTML=vs.map(v=>`<option ${c.village===v?'selected':''}>${esc(v)}</option>`).join('');$('#villBox').classList.toggle('hide',!vs.length)}
+$('#locBtn').onclick=()=>{$('#locMsg').textContent='లొకేషన్ తీసుకుంటున్నాము…';
+  getLoc(l=>{const loc={lat:l.lat,lng:l.lng};saveCust({loc});listNear(loc,true,l.acc)},m=>{$('#locMsg').textContent=m+' లేదా క్రింద మీ గ్రామం ఎంచుకోండి.'})};
+function sCard(s,d){return `<button class="sc" data-open="${s.id}"><span class="row"><b>${esc(s.name)}</b>${d!=null?`<span class="km">${kmT(d)}</span>`:''}</span>
+  <span class="mute">${esc(s.addr)}</span>${d!=null?`<div class="rad"><i style="width:${Math.min(100,d/s.radius*100)}%"></i></div><span class="mute">${s.radius} కి.మీ పరిధిలో డెలివరీ · ${rs(s.free)} పైన ఉచితం</span>`:''}
+  ${s.open?'':'<span class="cl">ప్రస్తుతం మూసి ఉంది</span>'}</button>`}
+function listNear(loc,auto,acc){const all=stores.filter(hasLL).map(s=>({s,d:km(loc,s)})).sort((a,b)=>a.d-b.d),near=all.filter(x=>x.d<=x.s.radius);
+  $('#locMsg').textContent='మీ లొకేషన్ దొరికింది'+(acc?` (±${Math.round(acc)} మీ.)`:'')+'.';$('#locBtn').textContent='లొకేషన్ మళ్ళీ తీసుకోండి';
+  if(auto&&near.length===1)return run(openStore)(near[0].s.id);
+  $('#nearList').innerHTML=near.length?`<h3 style="margin-bottom:10px">మీ ప్రాంతానికి డెలివరీ చేసే స్టోర్లు</h3><div class="stores">${near.map(x=>sCard(x.s,x.d)).join('')}</div>`
+   :`<div class="card"><h3>క్షమించండి, మీ ప్రాంతానికి ఇంకా డెలివరీ లేదు</h3><p class="mute">${all[0]?`దగ్గరి స్టోర్ ${esc(all[0].s.name)} మీకు ${kmT(all[0].d)} దూరంలో ఉంది. అది ${all[0].s.radius} కి.మీ వరకు మాత్రమే డెలివరీ చేస్తుంది.`:'ఇంకా స్టోర్లు లేవు.'}</p></div>`}
+$('#villGo').onclick=run(async()=>{const v=$('#villSel').value,l=stores.filter(s=>csv(s.villages).includes(v));saveCust({village:v});
+  if(l.length===1)return openStore(l[0].id);$('#nearList').innerHTML=`<h3 style="margin-bottom:10px">${esc(v)}కి డెలివరీ చేసే స్టోర్లు</h3><div class="stores">${l.map(s=>sCard(s,null)).join('')}</div>`});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)run(openStore)(+b.dataset.open)});
+$('#storeBtn').onclick=()=>{saveCust({sid:''});showPick()};
+
+// ---------- షాప్ ----------
+async function openStore(id){S=stores.find(s=>s.id===id);prods=await api('products',{sid:id});if(cust().sid!==id)saveCust({sid:id});cart=LS.get('cart'+id)||{};cat='all';
+  for(const k of Object.keys(cart))if(!prods.some(p=>p.id==k&&p.on))delete cart[k];
+  kh={limit:0,balance:0};if(S.khata&&cust().credit>0)kh=await api('myKhata',{m:ses.m,sid:id},true).catch(()=>kh);
+  $('#pick').classList.add('hide');$('#shop').classList.remove('hide');$('#cartBtn').classList.remove('hide');$('#storeBtn').classList.remove('hide');
+  $('#sub').textContent=S.name;$$('#cats button').forEach((x,i)=>x.classList.toggle('on',i===0));$$('[data-t]')[0].click();renderShop()}
+const keepCart=()=>S&&LS.set('cart'+S.id,cart);
+$('#cats').innerHTML=CATS.map(c=>`<button data-c="${c[0]}" class="${c[0]==='all'?'on':''}">${c[1]}</button>`).join('');
+$('#cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;$$('#cats button').forEach(x=>x.classList.toggle('on',x===b));renderGrid()};
+$('#q').oninput=()=>renderGrid();
+function renderShop(){const s=S,c=cust(),d=c.loc&&hasLL(s)?km(c.loc,s):null;
+  $('#sinfo').innerHTML=`<span>${esc(s.addr)}</span>${d!=null?`<span>· మీకు ${kmT(d)}</span>`:''}${csv(s.slots).length?`<span>· డెలివరీ ${csv(s.slots).map(esc).join(', ')}</span>`:s.time?`<span>· డెలివరీ ${esc(s.time)}</span>`:''}${s.phone?`<span>· ఫోన్ <b>${esc(s.phone)}</b></span>`:''}`;
+  $('#shut').classList.toggle('hide',s.open);
+  $('#offers').innerHTML=[rs(s.free)+' పైన ఉచిత డెలివరీ',...(s.discPct>0?[rs(s.discMin)+' పైన ఆర్డర్‌కి '+s.discPct+'% అదనపు తగ్గింపు']:[]),...(csv(s.preCats).length?['కూరగాయలు ముందు రోజు ఆర్డర్ చేస్తే ఉదయమే తాజాగా']:[]),...(csv(s.subCats).length?['పాలు రోజూ ఇంటికి — సబ్‌స్క్రైబ్ చేయండి']:[]),...s.offers.split('\n').map(x=>x.trim()).filter(Boolean)].map(t=>`<div>${esc(t)}</div>`).join('');
+  renderMonthly();renderGrid();renderBar()}
+function monthlyList(){return(cust().monthly||{})[S.id]||{}}
+function renderMonthly(){const l=monthlyList(),ids=Object.keys(l).filter(id=>P(id)&&P(id).on);
+  $('#monthly').innerHTML=ids.length?`<div class="mcard"><span><b>మీ నెల సరుకుల లిస్ట్</b><br><span class="mute">${ids.length} వస్తువులు · సుమారు ${rs(ids.reduce((a,id)=>a+P(id).pr*l[id],0))}</span></span><button class="p" id="mAdd">కార్ట్‌లో వేయండి</button></div>`:'';
+  const b=$('#mAdd');if(b)b.onclick=()=>{ids.forEach(id=>cart[id]=Math.max(cart[id]||0,l[id]));keepCart();renderGrid();renderBar();toast('నెల లిస్ట్ కార్ట్‌లో వేశాము.')}}
+function renderGrid(){const q=$('#q').value.trim(),list=prods.filter(p=>(cat==='all'||p.c===cat)&&(!q||p.n.includes(q))),subc=csv(S.subCats),pre=csv(S.preCats);
+  $('#grid').innerHTML=list.map(p=>{const c=CATS.find(x=>x[0]===p.c)||CATS[0],n=cart[p.id]||0,pc=p.mrp>p.pr?Math.round((p.mrp-p.pr)/p.mrp*100):0;
+  return `<div class="card it">${pc?`<span class="off">${pc}% తగ్గింపు</span>`:''}<div class="ic" style="background:${c[2]}">${esc(p.n.slice(0,2))}</div><span>${esc(p.n)}</span><span class="mute">${esc(p.u)}${pre.includes(p.c)?' · ముందు రోజు ఆర్డర్':''}</span>
+  <b>${rs(p.pr)}${pc?`<span class="mrp">MRP ${rs(p.mrp)}</span>`:''}</b>${pc?`<span class="save">${rs(p.mrp-p.pr)} ఆదా</span>`:''}${p.offer?`<span class="tag">${esc(p.offer)}</span>`:''}
+  ${!p.on?'<span class="mute">స్టాక్ లేదు</span>':n?`<div class="qty"><button class="s" data-m="${p.id}" aria-label="తగ్గించు">−</button><span>${n}</span><button class="p" data-p="${p.id}" aria-label="పెంచు">+</button></div>`:`<button class="p" data-p="${p.id}">కార్ట్‌లో వేయండి</button>`}
+  ${p.on&&subc.includes(p.c)?`<button class="s" data-sub="${p.id}">రోజూ కావాలా? సబ్‌స్క్రైబ్</button>`:''}</div>`}).join('')||'<p class="mute">ఏమీ దొరకలేదు.</p>'}
+document.addEventListener('click',e=>{const p=e.target.closest('[data-p]'),m=e.target.closest('[data-m]');
+  if(p)cart[p.dataset.p]=Math.min(99,(cart[p.dataset.p]||0)+1);else if(m){cart[m.dataset.m]--;if(cart[m.dataset.m]<=0)delete cart[m.dataset.m]}else return;
+  keepCart();renderGrid();renderBar();if(!$('#cartD').classList.contains('hide')&&$('#place'))renderCart()});
+const P=id=>prods.find(p=>p.id==id);
+const sub=()=>Object.entries(cart).reduce((a,[id,q])=>a+(P(id)?.pr||0)*q,0);
+const mrpSum=()=>Object.entries(cart).reduce((a,[id,q])=>a+(P(id)?.mrp||0)*q,0);
+const fee=s=>s>=S.free?0:S.fee,disc=s=>S.discPct>0&&s>=S.discMin?Math.round(s*S.discPct/100):0;
+function renderBar(){const n=Object.values(cart).reduce((a,b)=>a+b,0),s=sub();$('#cartN').textContent=n;$('#sbar').classList.toggle('hide',!n);
+  $('#sbarT').textContent=`${n} వస్తువులు · ${rs(s)}`+(s<S.free?` · ఇంకా ${rs(S.free-s)} కొంటే ఉచిత డెలివరీ`:' · ఉచిత డెలివరీ!')}
+const openD=()=>$('#cartD').classList.remove('hide'),closeD=()=>$('#cartD').classList.add('hide');
+$('#cartBtn').onclick=$('#goCart').onclick=()=>{openD();renderCart()};
+$('#cartD').onclick=e=>{if(e.target.id==='cartD')closeD()};
+function renderCart(){const s=sub(),f=fee(s),c=cust(),st=S,dc=disc(s),sv=mrpSum()-s+dc,tot=s-dc+f,cats=Object.keys(cart).map(id=>P(id)?.c).filter(Boolean);
+  const keepDay=radio('cday'),keepSlot=radio('cslot'),keepPm=radio('pm');
+  const items=Object.entries(cart).map(([id,q])=>{const p=P(id);return p?`<div class="row"><span>${esc(p.n)} <span class="mute">× ${q}</span></span><div class="qty" style="width:150px"><button class="s" data-m="${id}">−</button><span>${rs(p.pr*q)}</span><button class="p" data-p="${id}">+</button></div></div>`:''}).join('');
+  const vill=csv(st.villages),khOk=st.khata&&kh.limit>0,khLeft=kh.limit-kh.balance;
+  $('#cartC').innerHTML=`<div class="row"><h3>మీ కార్ట్ · ${esc(st.name)}</h3><button class="s" id="cx">మూసివేయి</button></div>
+  ${items||'<p class="mute">కార్ట్ ఖాళీగా ఉంది.</p>'}
+  ${s?`<button class="s" id="saveM">ఈ కార్ట్‌ని నెల సరుకుల లిస్ట్‌గా సేవ్ చేయండి</button>
+  <div class="prog"><i style="width:${Math.min(100,s/st.free*100)}%"></i></div><p class="mute" style="margin:0">${s>=st.free?'ఉచిత డెలివరీ వచ్చింది!':rs(st.free-s)+' ఇంకా కొంటే డెలివరీ ఉచితం'}</p>
+  <div class="row"><span>సరుకుల మొత్తం</span><span>${rs(s)}</span></div>
+  ${dc?`<div class="row save"><span>${st.discPct}% అదనపు తగ్గింపు</span><span>− ${rs(dc)}</span></div>`:st.discPct>0?`<p class="mute" style="margin:0">${rs(st.discMin-s)} ఇంకా కొంటే ${st.discPct}% అదనపు తగ్గింపు</p>`:''}
+  <div class="row"><span>డెలివరీ ఛార్జ్</span><span>${f?rs(f):'ఉచితం'}</span></div><div class="row tot"><span>మొత్తం</span><span>${rs(tot)}</span></div>${sv>0?`<p class="save" style="margin:0">ఈ ఆర్డర్‌లో మీకు ${rs(sv)} ఆదా!</p>`:''}
+  <b>డెలివరీ రోజు</b>${dayPick('cday',st,cats,keepDay)}
+  ${csv(st.slots).length?`<b>డెలివరీ సమయం</b>${slotPick('cslot',st,keepSlot)}`:''}
+  ${vill.length?`<label>గ్రామం<select id="cv">${vill.map(v=>`<option ${c.village===v?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`:''}
+  <label>ఇంటి చిరునామా / గుర్తు<textarea id="ca" rows="2" placeholder="ఇంటి నంబర్, వీధి, గుడి దగ్గర…">${esc(c.addr)}</textarea></label>
+  <div class="pay"><b>చెల్లింపు</b>${st.cod?`<label><input type="radio" name="pm" value="COD" ${!keepPm||keepPm==='COD'?'checked':''}> క్యాష్ ఆన్ డెలివరీ</label>`:''}${st.upi?`<label><input type="radio" name="pm" value="UPI" ${keepPm==='UPI'||!st.cod&&!keepPm?'checked':''}> UPI${st.upiId?' ('+esc(st.upiId)+')':''} — డెలివరీ సమయంలో స్కాన్ చేయండి</label>`:''}
+   ${khOk?`<label><input type="radio" name="pm" value="KHATA" ${keepPm==='KHATA'?'checked':''} ${tot>khLeft?'disabled':''}> ఖాతా (ఉద్దెర) — బాకీ ${rs(kh.balance)} / పరిమితి ${rs(kh.limit)}${tot>khLeft?' · పరిమితి సరిపోదు':''}</label>`:''}</div>
+  <button class="o" id="place">ఆర్డర్ చేయండి · ${rs(tot)}</button><p class="mute" id="cmsg" style="color:#b3261e"></p>`:''}`;
+  $('#cx').onclick=closeD;
+  const sm=$('#saveM');if(sm)sm.onclick=run(async()=>{const mo=await api('saveMonthly',{m:ses.m,sid:st.id,list:cart});ses.cust.monthly=mo;LS.set('ses',ses);renderMonthly();toast('నెల సరుకుల లిస్ట్ సేవ్ అయింది. వచ్చే నెల ఒక్క బటన్‌తో కార్ట్‌లో వేయవచ్చు.')});
+  const pl=$('#place');if(pl)pl.onclick=async()=>{const msg=t=>{$('#cmsg').textContent=t};
+    if(!st.open)return msg('స్టోర్ మూసి ఉంది.');if(s<st.minOrder)return msg(`కనీస ఆర్డర్ ${rs(st.minOrder)}.`);
+    const a=$('#ca').value.trim(),pm=radio('pm');if(!a)return msg('చిరునామా ఇవ్వండి.');if(!pm)return msg('చెల్లింపు విధానం ఎంచుకోండి.');
+    pl.disabled=true;
+    try{const o=await api('order',{m:ses.m,sid:st.id,items:Object.entries(cart).map(([id,q])=>({id:+id,q})),dday:radio('cday'),slot:radio('cslot'),village:$('#cv')?$('#cv').value:'',addr:a,pm,loc:c.loc||null});
+      Object.assign(ses.cust,{addr:a,village:o.village});LS.set('ses',ses);cart={};keepCart();renderBar();renderGrid();if(pm==='KHATA')kh.balance+=o.tot;
+      $('#cartC').innerHTML=`<h3>ఆర్డర్ #${o.id} అందింది!</h3>${o.tot!==tot?`<p class="mute">ధరలు మారినందున మొత్తం ${rs(o.tot)} అయింది.</p>`:''}<p><b>${dayLbl(o.dday)}${o.slot?' · '+esc(o.slot):''}</b> డెలివరీ చేస్తాము. ${esc(st.name)} నుంచి త్వరలో <b>${esc(ses.m)}</b> నంబర్‌కి ఫోన్ చేసి ఆర్డర్ కన్ఫర్మ్ చేస్తారు.</p><button class="p" id="ok2">సరే</button>`;
+      $('#ok2').onclick=closeD}
+    catch(e){msg(e.message);pl.disabled=false}}}
+// పాల సబ్‌స్క్రిప్షన్ (కస్టమర్)
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(!b)return;const p=P(b.dataset.sub),c=cust();openD();
+  $('#cartC').innerHTML=`<div class="row"><h3>${esc(p.n)} — రోజూ ఇంటికి</h3><button class="s" id="cx">మూసివేయి</button></div>
+  <p class="mute" style="margin:0">రేపటి నుంచి ప్రతిరోజూ డెలివరీ. నెలాఖరున రోజుల లెక్కన బిల్. ఊరికి వెళ్తే "ఆపండి" (pause) చేయవచ్చు.</p>
+  <label>రోజుకు ఎన్ని (${esc(p.u)})<input id="sq" type="number" min="1" max="20" value="1" inputmode="numeric"></label>
+  ${csv(S.slots).length?`<b>సమయం</b>${slotPick('sslot',S)}`:''}
+  <label>ఇంటి చిరునామా<textarea id="sa" rows="2">${esc(c.addr)}</textarea></label>
+  <p class="tot" id="sest" style="margin:0"></p>
+  <button class="o" id="sgo">సబ్‌స్క్రైబ్ చేయండి</button>`;
+  const est=()=>{$('#sest').textContent=`రోజుకు ${rs(p.pr*(+$('#sq').value||0))} · 30 రోజులకు సుమారు ${rs(p.pr*(+$('#sq').value||0)*30)}`};est();$('#sq').oninput=est;$('#cx').onclick=closeD;
+  $('#sgo').onclick=run(async()=>{const a=$('#sa').value.trim();if(!a)return toast('చిరునామా ఇవ్వండి.',1);await api('subAdd',{m:ses.m,sid:S.id,pid:p.id,q:+$('#sq').value,slot:radio('sslot'),addr:a,village:c.village});
+    closeD();toast('సబ్‌స్క్రిప్షన్ మొదలైంది — రేపటి నుంచి డెలివరీ.');$$('[data-t]')[2].click()})});
+async function renderMySubs(){const l=await api('mySubs',{m:ses.m}),tom=addD(1);
+  $('#subs').innerHTML=(l.length?l.map(s=>{const paused=s.pauseFrom&&s.pauseTo>=addD(0);return `<div class="card ord"><div class="row"><b>${esc(s.pname)} × ${s.q} <span class="mute">${esc(s.u)} రోజూ</span></b><span class="st ${!s.active?'cx':paused?'way':'done'}">${!s.active?'ఆపేశారు':paused?'కొన్ని రోజులు ఆపారు':'నడుస్తోంది'}</span></div>
+    <span class="mute">${esc(sName(s.sid))}${s.slot?' · '+esc(s.slot):''}${paused?` · ${dayLbl(s.pauseFrom)} నుంచి ${dayLbl(s.pauseTo)} వరకు రాదు`:''}</span>
+    <div class="row"><span>${monLbl(s.month)}: ${s.days} రోజులు</span><b>${rs(s.bill)} ${s.paid?'<span class="save">· చెల్లించారు</span>':''}</b></div>
+    ${s.active?`<div class="btns"><label>నుంచి<input type="date" id="pf${s.id}" value="${tom}" min="${tom}"></label><label>వరకు<input type="date" id="pt${s.id}" value="${addD(3)}" min="${tom}"></label></div>
+    <div class="btns"><button class="s" data-sp="${s.id}">ఈ రోజుల్లో ఆపండి</button>${paused?`<button class="p" data-sr="${s.id}">మళ్ళీ మొదలుపెట్టండి</button>`:''}<button class="s" data-ss="${s.id}">పూర్తిగా ఆపేయండి</button></div>`:''}</div>`}).join(''):'<p class="mute">ఇంకా సబ్‌స్క్రిప్షన్లు లేవు. పాలు/పెరుగు పక్కన "రోజూ కావాలా?" నొక్కండి.</p>')}
+document.addEventListener('click',run(async e=>{const p=e.target.closest('[data-sp]'),r=e.target.closest('[data-sr]'),s=e.target.closest('[data-ss]');
+  if(p){const id=p.dataset.sp;await api('subUpdate',{m:ses.m,id:+id,action:'pause',from:$('#pf'+id).value,to:$('#pt'+id).value});toast('ఆ రోజుల్లో డెలివరీ ఆపాము.')}
+  else if(r){await api('subUpdate',{m:ses.m,id:+r.dataset.sr,action:'resume'});toast('మళ్ళీ మొదలైంది.')}
+  else if(s){if(s.dataset.sure!=='1'){s.dataset.sure='1';s.textContent='ఖచ్చితంగా? మళ్ళీ నొక్కండి';return}await api('subUpdate',{m:ses.m,id:+s.dataset.ss,action:'stop'});toast('రేపటి నుంచి ఆపేశాము.')}
+  else return;await renderMySubs()}));
+$$('[data-t]').forEach(b=>b.onclick=run(async()=>{const t=b.dataset.t;$$('[data-t]').forEach(x=>x.classList.toggle('on',x===b));['buy','my','subs'].forEach(k=>$('#'+k).classList.toggle('hide',k!==t));
+  if(t==='my'){$('#my').innerHTML='<p class="mute">లోడ్ అవుతోంది…</p>';const l=await api('myOrders',{m:ses.m});
+    $('#my').innerHTML=(kh.balance>0?`<div class="mcard"><b>ఖాతా బాకీ: ${rs(kh.balance)}</b><span class="mute">పరిమితి ${rs(kh.limit)}</span></div>`:'')+(l.map(o=>oCard(o,false)).join('')||'<p class="mute">ఇంకా ఆర్డర్లు లేవు.</p>');myOrders=l}
+  if(t==='subs'){$('#subs').innerHTML='<p class="mute">లోడ్ అవుతోంది…</p>';await renderMySubs()}}));
+let myOrders=[];
+document.addEventListener('click',e=>{const b=e.target.closest('[data-again]');if(!b)return;run(async()=>{const o=myOrders.find(x=>x.id==b.dataset.again);if(!o)return;
+  if(!S||S.id!==o.sid)await openStore(o.sid);let n=0;o.items.forEach(i=>{if(P(i.id)&&P(i.id).on){cart[i.id]=(cart[i.id]||0)+i.q;n++}});keepCart();renderGrid();renderBar();
+  $$('[data-t]')[0].click();toast(n?`${n} వస్తువులు కార్ట్‌లో వేశాము.`:'ఆ వస్తువులు ఇప్పుడు స్టాక్‌లో లేవు.',!n);if(n){openD();renderCart()}})()});
+const sName=id=>(stores.find(s=>s.id===id)||aStores.find(s=>s.id===id)||{}).name||'';
+const isNewCust=o=>orders.filter(x=>x.m===o.m).pop()===o;
+const oCard=(o,adm)=>`<div class="card ord"><div class="row"><b>#${o.id} · ${adm?esc(o.name):esc(sName(o.sid))} ${adm&&isNewCust(o)?'<span class="st">కొత్త కస్టమర్</span>':''}${o.src==='phone'?' <span class="st">ఫోన్ ఆర్డర్</span>':''}</b><span class="st ${(STAT[o.st]||STAT.new)[1]}">${(STAT[o.st]||STAT.new)[0]}</span></div>
+  ${o.dday?`<b style="color:var(--gd)">డెలివరీ: ${dayLbl(o.dday)}${o.slot?' · '+esc(o.slot):''}</b>`:''}
+  ${adm?`<div class="row" style="justify-content:flex-start"><a class="call" href="tel:${esc(o.m)}">ఫోన్ చేయండి</a><b style="font-family:Inter,sans-serif;font-size:18px">${esc(o.m)}</b>${o.loc?`<a href="https://www.google.com/maps/search/?api=1&query=${o.loc.lat},${o.loc.lng}" target="_blank" rel="noopener">మ్యాప్‌లో ఇల్లు${o.dist!=null?' · '+kmT(o.dist):''}</a>`:''}</div>${o.note?`<span class="mute">గమనిక: ${esc(o.note)}</span>`:''}`:''}
+  <span class="mute">${when(o.t)}${o.village?' · '+esc(o.village):''} · ${esc(o.addr)}</span><span>${o.items.map(i=>esc(i.n)+' × '+i.q).join(', ')}</span>
+  <div class="row"><span>${PM[o.pm]||esc(o.pm)} ${o.paid?'· చెల్లించారు':''}</span><b>${rs(o.tot)} <span class="mute">(డెలివరీ ${o.fee?rs(o.fee):'ఉచితం'})</span></b></div>${adm?adminBtns(o):`<div class="btns"><button class="s" data-again="${o.id}">మళ్ళీ ఆర్డర్ చేయండి</button></div>`}</div>`;
+
+// ---------- అడ్మిన్ ----------
+const NEXT={new:[['ok','ఫోన్‌లో కన్ఫర్మ్ అయింది'],['cx','రద్దు']],ok:[['way','డెలివరీకి పంపు'],['cx','రద్దు']],way:[['done','డెలివరీ అయింది']]};
+const adminBtns=o=>`<div class="btns">${(NEXT[o.st]||[]).map(([s,l])=>`<button class="${s==='cx'?'s':'p'}" data-os="${o.id}:${s}">${l}</button>`).join('')}${o.st==='new'?`<button class="s" data-nr="${o.id}">ఫోన్ ఎత్తలేదు</button>`:''}${o.st!=='cx'&&!o.paid?`<button class="s" data-paid="${o.id}">డబ్బు అందింది</button>`:''}</div>`;
+async function initAdmin(){$('#role').textContent=ses.role==='super'?'మెయిన్ అడ్మిన్':'స్టోర్ అడ్మిన్';$('#tabStores').classList.toggle('hide',ses.role!=='super');
+  aStores=await api('aStores');S=aStores[0];if(!S){$('#orders').innerHTML='<p class="mute">మీకు ఏ స్టోర్ కేటాయించలేదు.</p>';return}
+  fillStoreSel();await loadStore();
+  setInterval(()=>{if(!document.hidden&&!$('#orders').classList.contains('hide'))loadOrders(true).catch(()=>{})},30000)}
+function fillStoreSel(){$('#aStore').innerHTML=aStores.map(s=>`<option value="${s.id}" ${S&&s.id===S.id?'selected':''}>${esc(s.name)}${s.open?'':' (మూసి ఉంది)'}</option>`).join('');$('#aStore').classList.toggle('hide',aStores.length<2)}
+async function loadOrders(quiet){const before=orders.filter(o=>o.st==='new').length;orders=await api('aOrders',{sid:S.id},quiet);
+  const now=orders.filter(o=>o.st==='new').length;if(quiet&&now>before)toast(`${now-before} కొత్త ఆర్డర్ వచ్చింది!`);
+  $('#lastUp').textContent='చివరి అప్‌డేట్ '+new Date().toLocaleTimeString('te-IN',{hour:'numeric',minute:'2-digit'});renderOrders()}
+const curTab=()=>($$('[data-a]').find(b=>b.classList.contains('on'))||{}).dataset?.a||'orders';
+async function loadStore(){$('#sub').textContent=S.name;prods=await api('products',{sid:S.id});await loadOrders();renderProds();renderSet();renderPhone();if(ses.role==='super')renderStores();
+  const t=curTab();if(t==='plan')await renderPlan();if(t==='asubs')await renderASubs();if(t==='khata')await renderKhata()}
+$('#aStore').onchange=run(async()=>{S=aStores.find(s=>s.id===+$('#aStore').value);af='all';await loadStore()});
+$('#refresh').onclick=run(async()=>{aStores=await api('aStores');S=aStores.find(s=>s.id===S.id)||aStores[0];fillStoreSel();await loadStore()});
+function renderOrders(){const td=orders.filter(o=>dayKey(o.t)===new Date().toDateString()&&o.st!=='cx');
+  $('#stats').innerHTML=`<div>ఫోన్ చేయాల్సినవి<b>${orders.filter(o=>o.st==='new').length}</b></div><div>రేపటి డెలివరీలు<b>${orders.filter(o=>o.dday===addD(1)&&o.st!=='cx').length}</b></div><div>ఈరోజు అమ్మకం<b>${rs(td.reduce((a,o)=>a+o.tot,0))}</b></div><div>రావలసిన డబ్బు<b>${rs(orders.filter(o=>o.st!=='cx'&&!o.paid).reduce((a,o)=>a+o.tot,0))}</b></div>`;
+  const fl=[['all','అన్నీ'],...Object.entries(STAT).map(([k,v])=>[k,v[0]])],dl=[['all','అన్ని రోజులు'],[addD(0),'ఈరోజు డెలివరీ'],[addD(1),'రేపు డెలివరీ']];
+  const l=orders.filter(o=>(af==='all'||o.st===af)&&(dfil==='all'||o.dday===dfil));
+  $('#orders').innerHTML=`<div class="cats">${dl.map(f=>`<button data-df="${f[0]}" class="${dfil===f[0]?'on':''}">${f[1]}</button>`).join('')}</div><div class="cats">${fl.map(f=>`<button data-f="${f[0]}" class="${af===f[0]?'on':''}">${f[1]}</button>`).join('')}</div>`+(l.map(o=>oCard(o,true)).join('')||'<p class="mute">ఈ విభాగంలో ఆర్డర్లు లేవు.</p>')}
+document.addEventListener('click',run(async e=>{const s=e.target.closest('[data-os]'),p=e.target.closest('[data-paid]'),f=e.target.closest('[data-f]'),df=e.target.closest('[data-df]'),nr=e.target.closest('[data-nr]');
+  if(f){af=f.dataset.f;return renderOrders()}if(df){dfil=df.dataset.df;return renderOrders()}
+  if(s){const[id,st]=s.dataset.os.split(':');await api('aSetStatus',{id:+id,st})}
+  else if(p)await api('aPaid',{id:+p.dataset.paid});
+  else if(nr)await api('aNoAnswer',{id:+nr.dataset.nr});else return;
+  await loadOrders()}));
+const TABS=['orders','plan','phone','asubs','khata','prods','set','stores'];
+$$('[data-a]').forEach(b=>b.onclick=run(async()=>{const t=b.dataset.a;$$('[data-a]').forEach(x=>x.classList.toggle('on',x===b));TABS.forEach(k=>$('#'+k).classList.toggle('hide',k!==t));$('#stats').classList.toggle('hide',t!=='orders');
+  if(t==='plan')await renderPlan();if(t==='asubs')await renderASubs();if(t==='khata')await renderKhata()}));
+
+// రేపటి జాబితా (మార్కెట్‌లో ఏమి ఎంత కొనాలి + డెలివరీ లిస్ట్)
+let planDay=null;
+async function renderPlan(){planDay=planDay||addD(1);const d=await api('aPlan',{sid:S.id,dday:planDay});
+  const groups={};d.items.forEach(i=>(groups[i.c]=groups[i.c]||[]).push(i));
+  const text=`${S.name} — ${dayLbl(d.dday)} (${d.dday}) కొనుగోలు జాబితా\n`+Object.entries(groups).map(([c,l])=>`\n${catName(c)}:\n`+l.map(i=>`• ${i.n} — ${i.q} ${i.u}`).join('\n')).join('\n');
+  $('#plan').innerHTML=`<div class="cats">${[0,1,2].map(n=>addD(n)).map(x=>`<button data-pd="${x}" class="${x===planDay?'on':''}">${dayLbl(x)}</button>`).join('')}</div>
+  <div class="stats"><div>ఆర్డర్లు<b>${d.orders}</b></div><div>పాల సబ్‌స్క్రిప్షన్లు<b>${d.subs}</b></div>${Object.entries(d.slots).map(([s,n])=>`<div>${s==='-'?'సమయం లేదు':esc(s)}<b>${n}</b></div>`).join('')}</div>
+  <div class="card" style="margin-bottom:12px"><div class="row"><h3>కొనుగోలు జాబితా — ${dayLbl(d.dday)}</h3><button class="p" id="cpPlan">WhatsApp కోసం కాపీ</button></div>
+  ${d.items.length?Object.entries(groups).map(([c,l])=>`<h3 style="margin:14px 0 6px;font-size:17px">${catName(c)}</h3><table><tbody>${l.map(i=>`<tr><td>${esc(i.n)}</td><td style="text-align:end"><b class="big" style="font-size:22px">${i.q}</b> ${esc(i.u)}${i.subQ?` <span class="mute">(సబ్‌స్క్రిప్షన్ ${i.subQ})</span>`:''}</td></tr>`).join('')}</tbody></table>`).join(''):'<p class="mute">ఈ రోజుకు ఇంకా ఆర్డర్లు లేవు.</p>'}</div>
+  ${d.subList.length?`<div class="card"><h3>పాల డెలివరీ లిస్ట్ — ${dayLbl(d.dday)}</h3><table class="stack"><thead><tr><th>పేరు</th><th>వస్తువు</th><th>సమయం</th><th>చిరునామా</th></tr></thead><tbody>${d.subList.map(s=>`<tr><td>${esc(s.name)}<br><span class="mute">${esc(s.m)}</span></td><td>${esc(s.pname)} × ${s.q}</td><td>${esc(s.slot)}</td><td>${esc(s.village)} ${esc(s.addr)}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+  $('#cpPlan').onclick=()=>{try{navigator.clipboard.writeText(text).then(()=>toast('కాపీ అయింది — WhatsAppలో పేస్ట్ చేయండి.'),()=>toast('కాపీ కాలేదు.',1))}catch(e){toast('కాపీ కాలేదు.',1)}}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pd]');if(b){planDay=b.dataset.pd;run(renderPlan)()}});
+
+// ఫోన్ ఆర్డర్ (అడ్మిన్ నమోదు)
+let pcart={},pcust=null;
+function renderPhone(){pcart={};pcust=null;const vill=csv(S.villages),khOk=S.khata;
+  $('#phone').innerHTML=`<div class="card" style="display:grid;gap:12px"><h3>ఫోన్/WhatsApp ద్వారా వచ్చిన ఆర్డర్ నమోదు చేయండి</h3>
+  <div class="f2"><label>కస్టమర్ మొబైల్<input id="ph_m" inputmode="numeric" maxlength="10"></label><label>పేరు<input id="ph_n"></label>${vill.length?`<label>గ్రామం<select id="ph_v">${vill.map(v=>`<option>${esc(v)}</option>`).join('')}</select></label>`:''}</div>
+  <span class="mute" id="ph_info"></span>
+  <label>చిరునామా<textarea id="ph_a" rows="2"></textarea></label>
+  <input id="ph_q" placeholder="వస్తువు వెతకండి…">
+  <div style="max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:12px"><table><tbody id="ph_list"></tbody></table></div>
+  <p class="tot" id="ph_tot" style="margin:0"></p>
+  <b>డెలివరీ రోజు</b><div id="ph_day"></div>${csv(S.slots).length?`<b>సమయం</b>${slotPick('ph_slot',S)}`:''}
+  <label>చెల్లింపు<select id="ph_pm">${S.cod?'<option value="COD">క్యాష్ ఆన్ డెలివరీ</option>':''}${S.upi?'<option value="UPI">UPI</option>':''}${khOk?'<option value="KHATA">ఖాతా (ఉద్దెర)</option>':''}</select></label>
+  <button class="o" id="ph_go">ఆర్డర్ నమోదు చేయండి</button><span class="mute">ఫోన్ ఆర్డర్ నేరుగా "ధృవీకరించారు" స్థితిలో పడుతుంది.</span></div>`;
+  const list=()=>{const q=$('#ph_q').value.trim();$('#ph_list').innerHTML=prods.filter(p=>p.on&&(!q||p.n.includes(q))).map(p=>`<tr><td>${esc(p.n)} <span class="mute">${esc(p.u)}</span></td><td>${rs(p.pr)}</td><td style="width:110px"><input type="number" min="0" max="99" inputmode="numeric" data-pq="${p.id}" value="${pcart[p.id]||''}" placeholder="0"></td></tr>`).join('')};
+  const totals=()=>{const s=Object.entries(pcart).reduce((a,[id,q])=>a+(P(id)?.pr||0)*q,0),d=disc(s),f=s?fee(s):0;$('#ph_tot').textContent=s?`సరుకులు ${rs(s)}${d?' − తగ్గింపు '+rs(d):''} + డెలివరీ ${f?rs(f):'ఉచితం'} = ${rs(s-d+f)}`:'';
+    const keep=radio('ph_day');$('#ph_day').innerHTML=dayPick('ph_day',S,Object.keys(pcart).map(id=>P(id)?.c),keep)};
+  list();totals();$('#ph_q').oninput=list;
+  $('#ph_list').oninput=e=>{const t=e.target;if(!t.dataset.pq)return;const v=Math.min(99,Math.max(0,Math.floor(+t.value||0)));if(v)pcart[t.dataset.pq]=v;else delete pcart[t.dataset.pq];totals()};
+  $('#ph_m').oninput=run(async()=>{const m=$('#ph_m').value.trim();if(!/^[6-9]\d{9}$/.test(m)){$('#ph_info').textContent='';return}
+    pcust=await api('aCustomer',{m,sid:S.id},true);if($('#ph_m').value.trim()!==m)return;
+    if(pcust){$('#ph_n').value=pcust.name;$('#ph_a').value=pcust.addr;if($('#ph_v')&&pcust.village)$('#ph_v').value=pcust.village;$('#ph_info').textContent='పాత కస్టమర్'+(pcust.credit?` · ఖాతా బాకీ ${rs(pcust.balance)} / పరిమితి ${rs(pcust.credit)}`:'')}
+    else $('#ph_info').textContent='కొత్త కస్టమర్ — పేరు, చిరునామా నింపండి.'});
+  $('#ph_go').onclick=run(async()=>{if(!Object.keys(pcart).length)return toast('వస్తువులు ఎంచుకోండి.',1);
+    const o=await api('aPhoneOrder',{sid:S.id,m:$('#ph_m').value.trim(),name:$('#ph_n').value.trim(),addr:$('#ph_a').value.trim(),village:$('#ph_v')?$('#ph_v').value:'',
+      items:Object.entries(pcart).map(([id,q])=>({id:+id,q})),dday:radio('ph_day'),slot:radio('ph_slot'),pm:$('#ph_pm').value});
+    toast(`ఆర్డర్ #${o.id} నమోదైంది · ${rs(o.tot)}`);renderPhone();await loadOrders(true)})}
+
+// పాల సబ్‌స్క్రిప్షన్లు (అడ్మిన్)
+let subMon=null;
+async function renderASubs(){subMon=subMon||addD(0).slice(0,7);const l=await api('aSubs',{sid:S.id,month:subMon});const prev=(()=>{const d=new Date(subMon+'-15T12:00:00');d.setMonth(d.getMonth()-1);return ymd(d).slice(0,7)})(),cur=addD(0).slice(0,7);
+  const act=l.filter(s=>s.active),tot=l.reduce((a,s)=>a+s.bill,0),got=l.filter(s=>s.paid).reduce((a,s)=>a+s.bill,0);
+  $('#asubs').innerHTML=`<div class="cats">${[prev,cur].filter((v,i,a)=>a.indexOf(v)===i).map(m=>`<button data-sm="${m}" class="${m===subMon?'on':''}">${monLbl(m)}</button>`).join('')}</div>
+  <div class="stats"><div>నడుస్తున్నవి<b>${act.length}</b></div><div>${monLbl(subMon)} బిల్<b>${rs(tot)}</b></div><div>వసూలైంది<b>${rs(got)}</b></div><div>రావాలి<b>${rs(tot-got)}</b></div></div>
+  <div class="card"><p class="mute" style="margin-top:0">బిల్ = ఈ నెలలో ఇప్పటి వరకు డెలివరీ అయిన రోజులు × రోజుకు పరిమాణం × ఇప్పటి ధర. ఆపిన రోజులు లెక్కలోకి రావు.</p>
+  ${l.length?`<table class="stack"><thead><tr><th>కస్టమర్</th><th>వస్తువు</th><th>రోజులు</th><th>బిల్</th><th>స్థితి</th></tr></thead><tbody>${l.map(s=>`<tr><td>${esc(s.name)}<br><span class="mute">${esc(s.m)} · ${esc(s.village)}</span></td><td>${esc(s.pname)} × ${s.q}<br><span class="mute">${esc(s.slot)}</span></td><td>${s.days}</td><td><b>${rs(s.bill)}</b></td><td>${!s.active?'ఆపేశారు':s.pauseFrom&&s.pauseTo>=addD(0)?`${dayLbl(s.pauseFrom)}–${dayLbl(s.pauseTo)} ఆపారు`:'నడుస్తోంది'}<br><button class="${s.paid?'p':'s'}" data-spd="${s.id}">${s.paid?'చెల్లించారు ✓':'డబ్బు అందింది'}</button></td></tr>`).join('')}</tbody></table>`:'<p class="mute">ఇంకా సబ్‌స్క్రిప్షన్లు లేవు. స్టోర్ సెట్టింగ్స్‌లో "రోజువారీ సబ్‌స్క్రిప్షన్ విభాగాలు" ఎంచుకోండి.</p>'}</div>`}
+document.addEventListener('click',e=>{const m=e.target.closest('[data-sm]'),p=e.target.closest('[data-spd]');
+  if(m){subMon=m.dataset.sm;run(renderASubs)()}if(p)run(async()=>{await api('aSubPaid',{id:+p.dataset.spd,month:subMon});await renderASubs()})()});
+
+// ఖాతాలు (ఉద్దెర)
+async function renderKhata(){const l=await api('aKhata',{sid:S.id}),tot=l.reduce((a,c)=>a+c.balance,0);
+  $('#khata').innerHTML=`${S.khata?'':'<p class="note">ఈ స్టోర్‌లో ఖాతా ఆఫ్‌లో ఉంది. "స్టోర్ సెట్టింగ్స్"లో "ఖాతా (ఉద్దెర) అనుమతి" టిక్ చేస్తేనే కస్టమర్లకు ఆప్షన్ కనిపిస్తుంది.</p>'}
+  <div class="stats"><div>ఖాతా కస్టమర్లు<b>${l.length}</b></div><div>మొత్తం బాకీ<b>${rs(tot)}</b></div></div>
+  <div class="card" style="margin-bottom:12px"><h3>కస్టమర్‌కి ఖాతా ఇవ్వండి</h3><div class="f2" style="margin-top:8px"><input id="kh_m" inputmode="numeric" maxlength="10" placeholder="మొబైల్ నంబర్"><input id="kh_l" inputmode="numeric" placeholder="పరిమితి ₹ (ఉదా: 2000)"><button class="p" id="kh_go">సేవ్</button></div>
+  <p class="mute">నమ్మకమైన కస్టమర్లకు మాత్రమే ఇవ్వండి. పరిమితి దాటి ఖాతాలో ఆర్డర్ పెట్టలేరు. పరిమితి 0 పెడితే ఖాతా ఆగిపోతుంది.</p></div>
+  <div class="card">${l.length?`<table class="stack"><thead><tr><th>కస్టమర్</th><th>పరిమితి ₹</th><th>బాకీ</th><th></th></tr></thead><tbody>${l.map(c=>`<tr><td>${esc(c.name)}<br><span class="mute">${esc(c.m)} · ${esc(c.village)}</span></td><td><input data-kl="${esc(c.m)}" value="${c.limit}" inputmode="numeric" style="max-width:110px"></td><td><b>${rs(c.balance)}</b> <span class="mute">${c.orders} ఆర్డర్లు</span></td><td>${c.balance?`<a class="call" href="tel:${esc(c.m)}" style="min-height:40px">ఫోన్</a> <button class="s" data-ks="${esc(c.m)}">డబ్బు మొత్తం అందింది</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">ఇంకా ఖాతాలు లేవు.</p>'}</div>`;
+  $('#kh_go').onclick=run(async()=>{await api('aSetCredit',{m:$('#kh_m').value.trim(),limit:+$('#kh_l').value||0});toast('సేవ్ అయింది.');await renderKhata()})}
+document.addEventListener('change',e=>{const i=e.target.closest('[data-kl]');if(i)run(async()=>{await api('aSetCredit',{m:i.dataset.kl,limit:+i.value||0},true);toast('పరిమితి మార్చాము.')})()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ks]');if(!b)return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='ఖచ్చితంగా? మళ్ళీ నొక్కండి';return}
+  run(async()=>{const r=await api('aKhataSettle',{m:b.dataset.ks,sid:S.id});toast(`${r.n} ఆర్డర్లు · ${rs(r.amt)} జమ అయింది.`);await renderKhata();await loadOrders(true)})()});
+
+// ప్రొడక్ట్స్
+function renderProds(){const others=aStores.filter(s=>s.id!==S.id);
+  $('#prods').innerHTML=`${!prods.length&&others.length?`<div class="card" style="margin-bottom:12px"><b>ఈ స్టోర్‌లో ఇంకా ప్రొడక్ట్స్ లేవు.</b><div class="row" style="margin-top:8px;flex-wrap:nowrap"><select id="cpFrom">${others.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><button class="p" id="cpGo" style="flex:none">అక్కడి నుంచి కాపీ చేయండి</button></div></div>`:''}
+  <div class="card" style="margin-bottom:12px"><h3>కొత్త ప్రొడక్ట్ · ${esc(S.name)}</h3><div class="f2" style="margin-top:10px"><input id="nn" placeholder="పేరు"><select id="nc">${CATS.slice(1).map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}</select><input id="nm2" inputmode="numeric" placeholder="MRP ₹"><input id="np" inputmode="numeric" placeholder="మా ధర ₹"><input id="nu" placeholder="యూనిట్ (కిలో, ప్యాక్)"><input id="no" placeholder="ఆఫర్ (ఐచ్ఛికం)"><button class="p" id="nadd">జోడించు</button></div></div>
+  <div class="card"><p class="mute" style="margin-top:0">ధర మార్చి బయట నొక్కితే వెంటనే సేవ్ అవుతుంది.</p><table class="stack"><thead><tr><th>ప్రొడక్ట్</th><th>MRP ₹</th><th>మా ధర ₹</th><th>ఆఫర్</th><th>స్టాక్</th></tr></thead><tbody>${prods.map(p=>`<tr><td>${esc(p.n)} <span class="mute">${esc(p.u)}</span></td><td><input data-k="mrp" data-id="${p.id}" value="${p.mrp}" inputmode="numeric" style="max-width:100px"></td><td><input data-k="pr" data-id="${p.id}" value="${p.pr}" inputmode="numeric" style="max-width:100px"></td><td><input data-k="offer" data-id="${p.id}" value="${esc(p.offer)}" placeholder="ఉదా: 2 కొంటే 1 ఉచితం"></td><td><label class="sw"><input type="checkbox" data-k="on" data-id="${p.id}" ${p.on?'checked':''}> ఉంది</label></td></tr>`).join('')}</tbody></table></div>`;
+  $('#nadd').onclick=run(async()=>{const n=$('#nn').value.trim(),pr=+$('#np').value;if(!n||!pr)return toast('పేరు, ధర ఇవ్వండి.',1);
+    prods.push(await api('aSaveProduct',{p:{sid:S.id,n,c:$('#nc').value,pr,mrp:+$('#nm2').value||pr,offer:$('#no').value.trim(),u:$('#nu').value.trim(),on:true}}));renderProds();toast('జోడించాము.')});
+  const cp=$('#cpGo');if(cp)cp.onclick=run(async()=>{prods=await api('aCopy',{from:+$('#cpFrom').value,to:S.id});renderProds();toast('కాపీ అయింది.')})}
+$('#prods').addEventListener('change',run(async e=>{const t=e.target,k=t.dataset.k;if(!k)return;const p=prods.find(x=>x.id==t.dataset.id),old={...p};
+  if(k==='on')p.on=t.checked;else if(k==='offer')p.offer=t.value.trim();else{const v=+t.value;if(!(v>0)){t.value=p[k];return toast('సరైన ధర ఇవ్వండి.',1)}p[k]=v}
+  try{Object.assign(p,await api('aSaveProduct',{p},true));toast('సేవ్ అయింది.')}catch(x){Object.assign(p,old);renderProds();throw x}}));
+
+// స్టోర్ సెట్టింగ్స్ ఫారం
+function storeForm(s,isNew,px){const f=(k,l,t='text',x='')=>`<label>${l}<input id="${px}_${k}" ${t==='num'?'inputmode="decimal"':''} value="${esc(s[k]??'')}" ${x}></label>`;
+  const cb=(key,label)=>`<div><b>${label}</b><div class="chips2" style="margin-top:6px">${CATS.slice(1).map(c=>`<label><input type="checkbox" data-cg="${px}_${key}" value="${c[0]}" ${csv(s[key]).includes(c[0])?'checked':''}> ${c[1]}</label>`).join('')}</div></div>`;
+  return `<div class="card" style="display:grid;gap:14px">${isNew?'<h3>కొత్త స్టోర్ జోడించండి</h3>':`<h3>${esc(s.name)}</h3>`}
+  <label class="sw"><input type="checkbox" id="${px}_open" ${s.open?'checked':''}> స్టోర్ తెరిచి ఉంది (ఆర్డర్లు తీసుకోవాలి)</label>
+  <div class="f2">${f('name','స్టోర్ పేరు')}${f('addr','చిరునామా')}${f('phone','కస్టమర్లకు చూపించే ఫోన్','text','inputmode="numeric" maxlength="10"')}</div>
+  <b>స్టోర్ లొకేషన్ & డెలివరీ పరిధి</b>
+  <div class="f2">${f('lat','Latitude','num','placeholder="ఉదా: 16.5062"')}${f('lng','Longitude','num','placeholder="ఉదా: 80.6480"')}${f('radius','డెలివరీ పరిధి (కి.మీ)','num')}</div>
+  <div class="row" style="justify-content:flex-start"><button class="s" id="${px}_here">స్టోర్‌లో ఉండి నా ప్రస్తుత లొకేషన్ వాడండి</button><span class="mute" id="${px}_lmsg">Google Mapsలో స్టోర్ దగ్గర నొక్కి పట్టుకుంటే ఈ రెండు నంబర్లు కనిపిస్తాయి.</span></div>
+  ${f('villages','లొకేషన్ రాని వాళ్ల కోసం గ్రామాల జాబితా (కామాతో వేరు చేయండి)')}
+  <b>డెలివరీ సమయాలు & ముందస్తు ఆర్డర్</b>
+  ${f('slots','డెలివరీ సమయాలు (కామాతో వేరు చేయండి, ఖాళీ అంటే సమయం అడగదు)','text','placeholder="ఉదయం 7–9, సాయంత్రం 5–7"')}
+  ${cb('preCats','ముందు రోజు ఆర్డర్ చేయాల్సిన విభాగాలు (మార్కెట్ నుంచి ఉదయం తెచ్చేవి)')}
+  ${f('preCut','ముందస్తు ఆర్డర్ చివరి గంట (24 గంటల లెక్క, ఉదా: 21 = రాత్రి 9)','num')}
+  ${cb('subCats','రోజువారీ సబ్‌స్క్రిప్షన్ విభాగాలు (పాలు లాంటివి)')}
+  <b>డెలివరీ & చెల్లింపు</b>
+  <div class="f2">${f('free','ఈ మొత్తం పైన ఉచిత డెలివరీ (₹)','num')}${f('fee','డెలివరీ ఛార్జ్ (₹)','num')}${f('minOrder','కనీస ఆర్డర్ (₹)','num')}${f('upiId','UPI ID')}</div>
+  <label class="sw"><input type="checkbox" id="${px}_cod" ${s.cod?'checked':''}> క్యాష్ ఆన్ డెలివరీ</label><label class="sw"><input type="checkbox" id="${px}_upi" ${s.upi?'checked':''}> UPI</label>
+  <label class="sw"><input type="checkbox" id="${px}_khata" ${s.khata?'checked':''}> ఖాతా (ఉద్దెర) అనుమతి — "ఖాతాలు"లో పరిమితి ఇచ్చిన కస్టమర్లకు మాత్రమే</label>
+  <b>ఆఫర్లు</b>
+  <div class="f2">${f('discMin','ఈ మొత్తం పైన అదనపు తగ్గింపు (₹)','num')}${f('discPct','తగ్గింపు % (0 అంటే లేదు)','num')}</div>
+  <label>షాప్‌లో పైన కనిపించే ఆఫర్లు (ఒక్కో లైన్‌కి ఒకటి)<textarea id="${px}_offers" rows="3">${esc(s.offers)}</textarea></label>
+  ${ses.role==='super'?`<b>స్టోర్ అడ్మిన్ (ఈ స్టోర్ మాత్రమే చూసే వ్యక్తి)</b><div class="f2">${f('adminMob','స్టోర్ అడ్మిన్ మొబైల్','text','inputmode="numeric" maxlength="10"')}${f('pin','స్టోర్ అడ్మిన్ PIN','text','inputmode="numeric" maxlength="6"')}</div>`:''}
+  <button class="p" id="${px}_save">${isNew?'స్టోర్ జోడించండి':'సేవ్ చేయండి'}</button><span class="mute" id="${px}_msg" aria-live="polite"></span></div>`}
+function bindForm(s,isNew,px,done){const g=k=>$('#'+px+'_'+k);
+  g('here').onclick=()=>{g('lmsg').textContent='లొకేషన్ తీసుకుంటున్నాము…';getLoc(l=>{g('lat').value=l.lat.toFixed(6);g('lng').value=l.lng.toFixed(6);g('lmsg').textContent='లొకేషన్ వచ్చింది. సేవ్ నొక్కండి.'},m=>g('lmsg').textContent=m+' Google Maps నుంచి నంబర్లు టైప్ చేయండి.')};
+  g('save').onclick=async()=>{const v=k=>g(k).value.trim(),msg=t=>{g('msg').textContent=t};
+    const t={...s,id:isNew?0:s.id};['name','addr','phone','villages','upiId','offers','slots'].forEach(k=>t[k]=v(k));
+    ['lat','lng','radius','free','fee','minOrder','discMin','discPct','preCut'].forEach(k=>t[k]=v(k)===''?'':Number(v(k)));['open','cod','upi','khata'].forEach(k=>t[k]=g(k).checked);
+    ['preCats','subCats'].forEach(k=>t[k]=$$(`[data-cg="${px}_${k}"]:checked`).map(x=>x.value).join(','));
+    if(ses.role==='super'){t.adminMob=v('adminMob');t.pin=v('pin')}
+    g('save').disabled=true;try{const r=await api('aSaveStore',{s:t});aStores=await api('aStores',{},true);S=aStores.find(x=>x.id===r.id)||r;fillStoreSel();msg('సేవ్ అయింది.');toast('సేవ్ అయింది.');if(done)await done(r);else renderPhone()}
+    catch(e){msg(e.message)}finally{if(g('save'))g('save').disabled=false}}}
+function renderSet(){$('#set').innerHTML=storeForm(S,false,'f');bindForm(S,false,'f')}
+let adding=false;
+function renderStores(){
+  $('#stores').innerHTML=`<div class="row" style="margin-bottom:12px"><h3>అన్ని స్టోర్లు (${aStores.length})</h3><button class="o" id="addS">${adding?'రద్దు':'+ కొత్త స్టోర్'}</button></div>
+  ${adding?`<div style="margin-bottom:16px">${storeForm({...DEF},true,'n')}</div>`:''}
+  <div class="card"><table class="stack"><thead><tr><th>స్టోర్</th><th>పరిధి</th><th>ఈరోజు అమ్మకం</th><th>ఫోన్ చేయాల్సినవి</th><th>స్థితి</th></tr></thead><tbody>${aStores.map(s=>`<tr><td><b>${esc(s.name)}</b><br><span class="mute">${esc(s.addr)}${s.adminMob?' · అడ్మిన్ '+esc(s.adminMob):''}</span></td><td>${s.radius} కి.మీ</td><td>${rs(s._today||0)}</td><td>${s._pending||0}</td><td>${s.open?'తెరిచి ఉంది':'మూసి ఉంది'} <button class="s" data-go="${s.id}">చూడండి</button></td></tr>`).join('')}</tbody></table></div>
+  <div class="card" style="margin-top:12px"><h3>మెయిన్ అడ్మిన్ PIN మార్చండి</h3><div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="spin" type="password" inputmode="numeric" maxlength="6" placeholder="కొత్త 4–6 అంకెల PIN"><button class="p" id="spinS" style="flex:none">మార్చండి</button></div></div>`;
+  $('#addS').onclick=()=>{adding=!adding;renderStores()};
+  if(adding)bindForm({...DEF},true,'n',async()=>{adding=false;await loadStore();$$('[data-a]').find(b=>b.dataset.a==='prods').click()});
+  $('#spinS').onclick=run(async()=>{await api('aSuperPin',{pin:$('#spin').value.trim()});$('#spin').value='';toast('PIN మార్చాము.')})}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;run(async()=>{S=aStores.find(s=>s.id===+g.dataset.go);fillStoreSel();$$('[data-a]')[0].click();await loadStore()})()});
+
+// ---------- మొదలు ----------
+(async()=>{API=await loadApi();if(!API){$('#setupMsg').classList.remove('hide');$('#lbtn').disabled=true;return}
+  ses=LS.get('ses');if(ses)run(start)()})();
+}
+</script>
+</body>
+</html>
