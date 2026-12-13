@@ -90,6 +90,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
     <p class="mute" style="margin:0">OTP అవసరం లేదు. మొదటి ఆర్డర్ వచ్చినప్పుడు స్టోర్ నుంచి మీకు ఫోన్ చేసి కన్ఫర్మ్ చేస్తాము.</p>
     <p id="lmsg" class="mute" style="margin:0;color:#b3261e"></p>
   </form>
+  <div id="vbox" class="card hide"></div>
 </section>
 
 <style>
@@ -318,6 +319,8 @@ th{background:light-dark(#f7f8fa,#111a16);font-size:13px;color:var(--mute);font-
 </style>
 
 <style id="v3">
+@media(max-width:760px){#login:has(#vbox:not(.hide)) .hero{display:none}}
+#vbox{display:grid;gap:12px;padding:24px;box-shadow:0 0 0 2px var(--g),var(--sh)}.vcode{font:900 40px/1.1 Inter,sans-serif;letter-spacing:4px;text-align:center;background:light-dark(#fff9e3,#2a2510);border:2px dashed var(--yel);border-radius:16px;padding:16px}.vsend{display:flex;justify-content:center;align-items:center;min-height:54px;border-radius:14px;text-decoration:none;font-weight:800;font-size:18px}.vwait{display:flex;gap:10px;align-items:center;color:var(--mute);font-weight:600}.spin{width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--g);border-radius:50%;animation:sp 1s linear infinite;flex:none}@keyframes sp{to{transform:rotate(360deg)}}
 /* ===== డార్క్ / లైట్ మోడ్ ===== */
 header{background:light-dark(var(--yel),#141d18);color:light-dark(#1c1c1c,#f2f5f3);box-shadow:0 2px 10px light-dark(rgba(0,0,0,.08),rgba(0,0,0,.5))}
 :root[data-theme=dark] header #appNm,:root:not([data-theme=light]) header #appNm{color:light-dark(#1c1c1c,#f8cb46)}
@@ -392,6 +395,7 @@ Object.assign(EN,{"సిద్ధం చేస్తున్నారు": "Pr
 Object.assign(EN,{"మీరు ఇప్పుడు ఉన్న లొకేషన్ తీసుకుంటున్నాము…": "Getting your current location…", "📍 లొకేషన్ కావాలి": "📍 Location needed", "మీ లొకేషన్ పరిధిలో డెలివరీ చేసే స్టోర్లు మాత్రమే చూపిస్తాము. ఫోన్‌లో Location / GPS ఆన్ చేసి, ఈ యాప్‌కి అనుమతి ఇచ్చి పైన బటన్ నొక్కండి.": "We only show stores that deliver to where you are. Turn on Location / GPS, allow it for this app, and tap the button above.", "మీ లొకేషన్ పరిధిలో అందుబాటులో ఉన్న స్టోర్లు": "Stores available at your location", "😔 మీ లొకేషన్ పరిధిలో ఏ స్టోర్ అందుబాటులో లేదు": "😔 No store is available at your location", "మీరు ఇప్పుడు ఉన్న చోటుకి ఏ స్టోర్ డెలివరీ పరిధి చేరదు. స్టోర్ పరిధిలోకి వచ్చాక పైన \"లొకేషన్ మళ్ళీ తీసుకోండి\" నొక్కండి.": "No store's delivery area covers where you are now. Once you are inside a store's area, tap \"Get location again\" above.", "ఈ స్టోర్ మీ లొకేషన్ పరిధిలో లేదు.": "This store does not cover your location.", "మీరు ఇప్పుడు ఉన్న లొకేషన్ దొరకలేదు. స్టోర్ పరిధిలో నుంచి మాత్రమే ఆర్డర్ చేయవచ్చు — Location ఆన్ చేసి మళ్ళీ నొక్కండి.": "Couldn't get your current location. Orders can only be placed from inside the store's area — turn on Location and tap again.", "మీరు ఇప్పుడు ఉన్న చోటు": "Where you are now is outside", "డెలివరీ పరిధి": "delivery area", "బయట ఉంది — మీకు": "— you are", "పరిధిలో నుంచి మాత్రమే ఆర్డర్ చేయవచ్చు.": "away. Orders can only be placed from inside the area."});
 Object.assign(EN,{"లొకేషన్ లేదు": "No location", "పరిధి బయట": "Outside area", "కి.మీ (పరిధి": "km (area", "కి.మీ)": "km)", "పరిధిలో": "in area", "మ్యాప్‌లో చూడండి": "View on map", "🟢 లైవ్ · ": "🟢 Live · ", "📍 పరిధి బయట నుంచి తెరిచినవాళ్లు": "📍 Opened from outside area", "🗺️ కస్టమర్లు ఎక్కడ ఉన్నారు": "🗺️ Where customers are", "🟢 ఆకుపచ్చ = ఇప్పుడు ఆన్‌లైన్ (లైవ్ లొకేషన్) · 🔴 ఎరుపు = పరిధి బయట నుంచి యాప్ తెరిచినవాళ్లు · వలయం = స్టోర్ డెలివరీ పరిధి. ప్రతి నిమిషం ఆటోమేటిక్‌గా అప్‌డేట్ అవుతుంది.": "🟢 Green = online now (live location) · 🔴 Red = opened the app from outside any store area · Circle = store delivery area. Updates automatically every minute.", "మ్యాప్‌లో చూపించడానికి ఇప్పుడు ఎవరూ లేరు.": "Nobody to show on the map right now.", "అందరూ": "All", "🟢 ఆన్‌లైన్": "🟢 Online", "📍 పరిధి బయట": "📍 Outside area", "లొకేషన్": "Location", "చేరింది:": "Joined:", "\"ఆన్‌లైన్\" అంటే గత 3 నిమిషాల్లో యాప్ తెరిచి ఉంది. ఆన్‌లైన్ వాళ్లకు లైవ్ లొకేషన్, మిగతా వాళ్లకు చివరిసారి యాప్ తెరిచినప్పటి లొకేషన్ చూపిస్తాము. \"పరిధి బయట\" అంటే ఏ స్టోర్ డెలివరీ పరిధిలోనూ లేని చోటు నుంచి యాప్ తెరిచినవాళ్లు — కొత్త స్టోర్ ఎక్కడ పెట్టాలో తెలుసుకోవడానికి పనికొస్తుంది. ఒక్కసారైనా లాగిన్ అయినవాళ్లే ఇక్కడ లెక్కలోకి వస్తారు.": "\"Online\" means the app was open in the last 3 minutes. Online customers show their live location; others show where they last opened the app. \"Outside area\" means they opened the app from a place no store delivers to — useful for deciding where to open a new store. Only people who logged in at least once are counted.", "చివరిసారి:": "Last seen:", "మ్యాప్ లోడ్ కాలేదు. ఇంటర్నెట్ చూడండి.": "Map didn't load. Check internet."});
 Object.assign(EN,{"లైట్ మోడ్": "Light mode", "డార్క్ మోడ్": "Dark mode", "🌙 డార్క్ మోడ్ ఆన్": "🌙 Dark mode on", "☀️ లైట్ మోడ్ ఆన్": "☀️ Light mode on"});
+Object.assign(EN,{"కోడ్ తీసుకుంటున్నాము…": "Getting your code…", "← వెనక్కి": "← Back", "మీ నంబర్ వెరిఫై చేయండి": "Verify your number", "ఒక్కసారి మాత్రమే. మీ ఫోన్ నుంచి ఈ కోడ్‌ను SMS చేయండి — మీ SMS బ్యాలెన్స్ నుంచి సాధారణ SMS లాగా వెళ్తుంది.": "One time only. Send this code by SMS from your phone — it goes as a normal SMS from your SMS balance.", "పంపాల్సిన నంబర్:": "Send to:", "SMS పంపండి": "Send SMS", "మీరు ఇచ్చిన": "Send it from the SIM of", "నంబర్ SIM నుంచే పంపాలి. డ్యూయల్ SIM ఉంటే ఆ SIM ఎంచుకోండి.": "— the number you entered. On dual-SIM phones pick that SIM.", "మీ SMS కోసం ఎదురుచూస్తున్నాము…": "Waiting for your SMS…", "కొత్త కోడ్": "New code", "సమయం అయిపోయింది. \"కొత్త కోడ్\" నొక్కండి.": "Time ran out. Tap \"New code\".", "✅ నంబర్ వెరిఫై అయింది!": "✅ Number verified!", "SMS వెరిఫికేషన్ (రెండో SIM)": "SMS verification (second SIM)", "ఆన్": "On", "ఆఫ్": "Off", "స్టోర్ రెండో SIM నంబర్": "Store's second SIM number", "అంకెలు": "digits", "వెరిఫికేషన్ ఆన్": "Verification on", "📱 రెండో SIM ఫోన్‌లో సెటప్ (ఒక్కసారి)": "📱 Setup on the second-SIM phone (one time)", "Forwarder లింక్ (రహస్యం — ఎవరికీ పంపకండి)": "Forwarder link (secret — don't share)", "లింక్ కాపీ": "Copy link", "కొత్త రహస్య లింక్": "New secret link", "చివరిగా వచ్చిన SMS:": "Last SMS received:", "వెరిఫై అయిన కస్టమర్లు:": "Verified customers:", "ఇంకా ఏ SMS రాలేదు": "No SMS yet", "లింక్ కాపీ అయింది.": "Link copied."});
 Object.assign(EN,{"🍎 iPhone యాప్":"🍎 iPhone app","📲 హోమ్ స్క్రీన్ యాప్":"📲 Home-screen app","iPhone యాప్ వాడేవాళ్లు":"Using iPhone app","హోమ్ స్క్రీన్ యాప్":"Home-screen app","📲 iPhone లో యాప్‌లా వాడాలంటే: Safari లో కింద Share ⬆️ బటన్ నొక్కి \"Add to Home Screen\" ఎంచుకోండి.":"📲 To use this like an app on iPhone: tap the Share ⬆️ button at the bottom in Safari and choose \"Add to Home Screen\"."});
 Object.assign(EN,{"మాంసం & గుడ్లు": "Meat & Eggs", "ఫోటో క్రెడిట్స్": "Photo credits", "ఈ ఫోటోలు Wikimedia Commons నుంచి, వాటి లైసెన్స్ ప్రకారం వాడాము. స్టోర్ వాళ్లు తీసిన ఫోటోలు ఈ జాబితాలో ఉండవు.": "These photos are from Wikimedia Commons, used under their licences. Photos taken by the store are not listed here.", "<p class=\"mute\">ఏమీ లేవు.</p>": "<p class=\"mute\">None.</p>", "మాత్రమే మిగిలాయి": "left only", "లెక్క లేదు": "not counted", "ఇప్పుడు ఉన్న స్టాక్": "Current stock", "+ జోడించు": "+ add", "తక్కువ హెచ్చరిక": "Low alert at", "అమ్మకానికి": "For sale", "తక్కువ స్టాక్": "low stock", "⚠️ తక్కువ స్టాక్": "⚠️ Low stock", "నిల్వ (స్టాక్)": "Stock count", "స్టాక్ నిర్వహణ": "Stock management", "ఆర్డర్ వచ్చినప్పుడు స్టాక్ ఆటోమేటిక్‌గా తగ్గుతుంది, ఆర్డర్ రద్దయితే తిరిగి కలుస్తుంది. స్టాక్ 0 అయితే కస్టమర్లకు కనిపించదు. \"లెక్క లేదు\" అంటే ఆ వస్తువు స్టాక్ లెక్కించము.": "Stock goes down automatically when an order comes in and comes back if the order is cancelled. At 0 the item is hidden from customers. \"not counted\" means stock is not tracked for that item.", "📥 Excel టెంప్లేట్ డౌన్‌లోడ్": "📥 Download Excel template", "📤 Excel/CSV అప్‌లోడ్": "📤 Upload Excel/CSV", "📜 స్టాక్ చరిత్ర": "📜 Stock history", "వేరే స్టోర్‌కి స్టాక్ పంపండి": "Send stock to another store", "ఎంత": "How many", "పంపండి": "Send", "టెంప్లేట్ డౌన్‌లోడ్ అయింది. \"జోడించే స్టాక్\" నింపి అప్‌లోడ్ చేయండి.": "Template downloaded. Fill \"జోడించే స్టాక్\" (stock to add) and upload it.", "ఫైల్‌లో మార్పులు ఏమీ లేవు.": "No changes found in the file.", "వస్తువులు అప్‌డేట్ అయ్యాయి": "items updated", "కొత్తవి": "new", "దొరకనివి:": "Not found:", "సమయం": "Time", "మార్పు": "Change", "మిగిలింది": "Left", "కారణం": "Reason", "ఇంకా ఏమీ లేదు.": "Nothing yet.", "వస్తువు, పరిమాణం ఇవ్వండి.": "Choose item and quantity.", "పంపాము.": "sent.", "సరైన సంఖ్య ఇవ్వండి.": "Enter a valid number.", "ఇప్పుడు": "now", "వస్తువుల స్టాక్ తక్కువగా ఉంది": "items are low on stock", "Excel లైబ్రరీ లోడ్ కాలేదు. ఇంటర్నెట్ చెక్ చేయండి.": "Could not load Excel support. Check the internet.", "సరైన స్టోర్, పరిమాణం ఇవ్వండి.": "Choose a valid store and quantity.", "స్టాక్ అయిపోయింది.": "is out of stock.", "మాత్రమే మిగిలింది.": "left only."});
 EN['· 30 రోజులకు సుమారు']='· 30 days approx.';
@@ -491,18 +495,42 @@ const slotPick=(name,st,sel)=>{const l=csv(st.slots);return l.length?`<div class
 const radio=n=>{const e=document.querySelector(`[name="${n}"]:checked`);return e?e.value:''};
 
 // ---------- లాగిన్ ----------
+// ---------- SMS వెరిఫికేషన్: కస్టమర్ ఫోన్ నుంచి స్టోర్ నంబర్‌కి "GM 1234" SMS ----------
+let INFO={},vPoll=null;
+async function showVerify(m,n){clearInterval(vPoll);const box=$('#vbox');$('#lf').classList.add('hide');box.classList.remove('hide');
+  box.innerHTML=`<p class="mute">${_t("కోడ్ తీసుకుంటున్నాము…")}</p>`;
+  let v;try{v=await api('vStart',{m})}catch(x){box.innerHTML=`<p style="color:#b3261e">${esc(x.message)}</p><button class="s" id="vBack">${_t("← వెనక్కి")}</button>`;$('#vBack').onclick=hideVerify;return}
+  if(v.off){hideVerify();return}
+  const body=encodeURIComponent('GM '+v.code),href=`sms:+91${v.to}?&body=${body}`;
+  box.innerHTML=`<h3 style="font-size:22px">📩 ${_t("మీ నంబర్ వెరిఫై చేయండి")}</h3>
+   <p class="mute" style="margin:0">${_t("ఒక్కసారి మాత్రమే. మీ ఫోన్ నుంచి ఈ కోడ్‌ను SMS చేయండి — మీ SMS బ్యాలెన్స్ నుంచి సాధారణ SMS లాగా వెళ్తుంది.")}</p>
+   <div class="vcode">GM ${esc(v.code)}</div>
+   <p style="margin:0">${_t("పంపాల్సిన నంబర్:")} <b style="font-family:Inter,sans-serif;font-size:18px">${esc(v.to)}</b></p>
+   <a class="o vsend" href="${href}">📩 ${_t("SMS పంపండి")}</a>
+   <p class="note" style="margin:0">⚠️ ${_t("మీరు ఇచ్చిన")} <b>${esc(m)}</b> ${_t("నంబర్ SIM నుంచే పంపాలి. డ్యూయల్ SIM ఉంటే ఆ SIM ఎంచుకోండి.")}</p>
+   <div class="vwait"><span class="spin"></span><span id="vSt">${_t("మీ SMS కోసం ఎదురుచూస్తున్నాము…")}</span></div>
+   <div class="row"><button class="s" id="vBack">${_t("← వెనక్కి")}</button><button class="s" id="vNew">${_t("కొత్త కోడ్")}</button></div>`;
+  $('#vBack').onclick=hideVerify;$('#vNew').onclick=()=>showVerify(m,n);
+  const t0=Date.now();let busyC=false;
+  vPoll=setInterval(async()=>{if(busyC)return;if(Date.now()-t0>15*60000){clearInterval(vPoll);$('#vSt').textContent=_t('సమయం అయిపోయింది. "కొత్త కోడ్" నొక్కండి.');return}
+    busyC=true;try{const r=await api('vCheck',{m,vn:v.vn},true);if(r.expired){clearInterval(vPoll);$('#vSt').textContent=_t('సమయం అయిపోయింది. "కొత్త కోడ్" నొక్కండి.')}
+      else if(r.ok){clearInterval(vPoll);LS.set('dk_'+m,r.dk);$('#vSt').textContent=_t('✅ నంబర్ వెరిఫై అయింది!');
+        const c=await api('login',{m,name:n,plat:PLAT,dk:r.dk});ses={m,role:'cust',name:c.name,cust:c};LS.set('ses',ses);hideVerify();await start()}}
+    catch(x){}finally{busyC=false}},3000)}
+function hideVerify(){clearInterval(vPoll);$('#vbox').classList.add('hide');$('#lf').classList.remove('hide')}
+
 async function checkAdmin(m){if(!(m in adminFlag)){try{adminFlag[m]=await api('adminCheck',{m},true)}catch(e){adminFlag[m]=false}}return adminFlag[m]}
 const mobChk=async()=>{const m=$('#mob').value.trim();let a=false;if(/^[6-9]\d{9}$/.test(m))a=await checkAdmin(m);if($('#mob').value.trim()!==m)return;$('#pinBox').classList.toggle('hide',!a);$('#nameBox').classList.toggle('hide',a)};
 ['input','change'].forEach(ev=>$('#mob').addEventListener(ev,mobChk));
 $('#lf').addEventListener('submit',run(async e=>{e.preventDefault();const m=$('#mob').value.trim(),err=t=>{$('#lmsg').textContent=t};err('');
   if(!/^[6-9]\d{9}$/.test(m))return err(_t('సరైన 10 అంకెల మొబైల్ నంబర్ ఇవ్వండి.'));
   try{if(await checkAdmin(m)){const d=await api('adminLogin',{m,pin:$('#pin').value});ses={m,role:d.role,token:d.token,name:d.name||''}}
-    else{const n=$('#nm').value.trim();if(n.length<2)return err(_t('మీ పేరు ఇవ్వండి.'));const c=await api('login',{m,name:n,plat:PLAT});ses={m,role:'cust',name:c.name,cust:c}}}
+    else{const n=$('#nm').value.trim();if(n.length<2)return err(_t('మీ పేరు ఇవ్వండి.'));let c;try{c=await api('login',{m,name:n,plat:PLAT,dk:LS.get('dk_'+m)||''})}catch(x){if(x.message==='VERIFY')return showVerify(m,n);throw x}ses={m,role:'cust',name:c.name,cust:c}}}
   catch(x){return err(x.message)}
   LS.set('ses',ses);await start()}));
 async function start(){$('#login').classList.add('hide');$('#logout').classList.remove('hide');
   startPing();
-  if(ses.role==='cust'){try{ses.cust=await api('login',{m:ses.m,name:ses.name,plat:PLAT});LS.set('ses',ses)}catch(e){if(/అడ్మిన్|admin/i.test(e.message))return logout()}
+  if(ses.role==='cust'){try{ses.cust=await api('login',{m:ses.m,name:ses.name,plat:PLAT,dk:LS.get('dk_'+ses.m)||''});LS.set('ses',ses)}catch(e){if(/అడ్మిన్|admin/i.test(e.message))return logout();if(e.message==='VERIFY'){const m=ses.m,n=ses.name;LS.del('ses');ses=null;$('#login').classList.remove('hide');$('#logout').classList.add('hide');$('#mob').value=m;$('#nm').value=n;return showVerify(m,n)}}
     stores=await api('stores');$('#sub').textContent=_t('నమస్తే ')+ses.name;const c=ses.cust;
     showPick()}
   else if(ses.role==='rider'){$('#rider').classList.remove('hide');await initRider()}
@@ -725,7 +753,7 @@ const cuLoc=c=>{if(!c.loc)return `<span class="mute">${_t("లొకేషన్
   return `${where}<br><a href="${gmap(c.loc)}" target="_blank" rel="noopener">📍 ${_t("మ్యాప్‌లో చూడండి")}</a>${c.loc.acc?`<span class="mute"> ±${c.loc.acc} ${_t("మీ.")}</span>`:''}${c.locT?`<span class="mute"> · ${c.online?_t('🟢 లైవ్ · '):''}${esc(c.locT)}</span>`:''}`};
 async function renderCusts(){const d=await api('aCustomers',{sid:S.id,all:custAll});const box=(l,v,c='')=>`<div class="${c}">${l}<b>${v}</b></div>`;
   const keepQ=$('#cuQ')?$('#cuQ').value:'';
-  $('#custs').innerHTML=`${ses.role==='super'?`<div class="card" style="margin-bottom:12px"><b>${_t("యాప్ పేరు")}</b><div class="row" style="margin-top:6px;flex-wrap:nowrap"><input id="anIn" value="${esc($('#appNm').textContent)}" maxlength="30"><button class="p" id="anGo" style="flex:none">${_t("మార్చు")}</button></div><p class="mute" style="margin-bottom:0">${_t("యాప్ లోపల పైన, బ్రౌజర్ ట్యాబ్‌లో ఈ పేరు కనిపిస్తుంది. ఫోన్ హోమ్ స్క్రీన్‌లో యాప్ ఐకాన్ కింద పేరు మార్చాలంటే Android యాప్ మళ్ళీ build చేసి Play Store లో అప్‌డేట్ చేయాలి.")}</p></div>`:''}
+  $('#custs').innerHTML=`${ses.role==='super'?`<div class="card" style="margin-bottom:12px"><b>${_t("యాప్ పేరు")}</b><div class="row" style="margin-top:6px;flex-wrap:nowrap"><input id="anIn" value="${esc($('#appNm').textContent)}" maxlength="30"><button class="p" id="anGo" style="flex:none">${_t("మార్చు")}</button></div><p class="mute" style="margin-bottom:0">${_t("యాప్ లోపల పైన, బ్రౌజర్ ట్యాబ్‌లో ఈ పేరు కనిపిస్తుంది. ఫోన్ హోమ్ స్క్రీన్‌లో యాప్ ఐకాన్ కింద పేరు మార్చాలంటే Android యాప్ మళ్ళీ build చేసి Play Store లో అప్‌డేట్ చేయాలి.")}</p></div><div class="card" id="vcard" style="margin-bottom:12px"></div>`:''}
   <div class="stats" style="margin-bottom:12px">${box(_t("మొత్తం కస్టమర్లు"),d.total)}${box(_t("Android యాప్ వాడేవాళ్లు"),d.app)}${box(_t("iPhone యాప్ వాడేవాళ్లు"),d.ios||0)}${box(_t("హోమ్ స్క్రీన్ యాప్"),d.pwa||0)}${box(_t("🟢 ఇప్పుడు ఆన్‌లైన్"),d.online,d.online?'okc':'')}${box(_t("📍 పరిధి బయట నుంచి తెరిచినవాళ్లు"),d.out||0,d.out?'outc':'')}${box(_t("ఈరోజు వచ్చినవాళ్లు"),d.today)}${box(_t("ఈ వారం"),d.week)}${box(_t("🛵 ఆన్‌లైన్ డెలివరీ బాయ్స్"),d.ridersOnline)}</div>
   <div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${_t("🗺️ కస్టమర్లు ఎక్కడ ఉన్నారు")}</h3><button class="o" id="cuRef" style="flex:none">🔄 ${_t("రిఫ్రెష్")}</button></div>
    <p class="mute" style="margin:4px 0">${_t("🟢 ఆకుపచ్చ = ఇప్పుడు ఆన్‌లైన్ (లైవ్ లొకేషన్) · 🔴 ఎరుపు = పరిధి బయట నుంచి యాప్ తెరిచినవాళ్లు · వలయం = స్టోర్ డెలివరీ పరిధి. ప్రతి నిమిషం ఆటోమేటిక్‌గా అప్‌డేట్ అవుతుంది.")}</p>
@@ -741,6 +769,7 @@ async function renderCusts(){const d=await api('aCustomers',{sid:S.id,all:custAl
   $$('[data-cuf]').forEach(b=>b.onclick=()=>{cuF=b.dataset.cuf;$$('[data-cuf]').forEach(x=>x.classList.toggle('on',x===b));draw()});
   const ca=$('#cuAll');if(ca)ca.onchange=run(async()=>{custAll=ca.checked;await renderCusts()});
   $('#cuRef').onclick=run(renderCusts);
+  if($('#vcard'))renderVCard().catch(()=>{});
   const ag=$('#anGo');if(ag)ag.onclick=run(async()=>{const r=await api('aSetAppName',{name:$('#anIn').value.trim()});setAppName(r.appName);toast(_t('యాప్ పేరు మారింది. కస్టమర్లకు తర్వాతి సారి యాప్ తెరిచినప్పుడు కనిపిస్తుంది.'))});
   // మ్యాప్: స్టోర్ పరిధి వలయాలు + ఆన్‌లైన్ (ఆకుపచ్చ) + పరిధి బయట (ఎరుపు)
   const pts=d.list.filter(c=>c.loc&&(c.online||c.out));
@@ -751,6 +780,32 @@ async function renderCusts(){const d=await api('aCustomers',{sid:S.id,all:custAl
     if(b.length>1)cuMap.fitBounds(b,{padding:[30,30],maxZoom:15});else if(b.length)cuMap.setView(b[0],13);else cuMap.setView([17.385,78.4867],6);
     $('#cuMapNo').classList.toggle('hide',!!pts.length)}catch(e){$('#cuMap').innerHTML=`<p class="mute" style="padding:12px">${_t("మ్యాప్ లోడ్ కాలేదు. ఇంటర్నెట్ చూడండి.")}</p>`}
   clearTimeout(cuT);cuT=setTimeout(()=>{if(!$('#custs').classList.contains('hide')&&!document.hidden&&document.activeElement!==$('#cuQ'))renderCusts().catch(()=>{});else if(!$('#custs').classList.contains('hide'))cuT=setTimeout(()=>renderCusts().catch(()=>{}),60000)},60000)}
+
+
+// SMS వెరిఫికేషన్ సెట్టింగ్స్ (మెయిన్ అడ్మిన్)
+async function renderVCard(arg){const v=await api('aVerify',arg||{},true),hook=`${API}?k=${v.key}`,el=$('#vcard');if(!el)return;
+  const last=v.last?`${when(v.last.t)} · ${esc(v.last.from)}`:_t('ఇంకా ఏ SMS రాలేదు');
+  el.innerHTML=`<div class="row"><h3 style="margin:0">📩 ${_t("SMS వెరిఫికేషన్ (రెండో SIM)")}</h3><span class="st ${v.on?'done':''}">${v.on?_t('ఆన్'):_t('ఆఫ్')}</span></div>
+  <p class="mute" style="margin:6px 0 10px">${_t("ఆన్ చేస్తే కొత్త కస్టమర్ (లేదా కొత్త ఫోన్) లాగిన్ అయ్యేటప్పుడు తమ ఫోన్ నుంచి \"GM 1234\" లాంటి SMS ఈ నంబర్‌కి పంపాలి. SMS వాళ్ల బ్యాలెన్స్ నుంచే వెళ్తుంది — మీకు ఖర్చు లేదు. ఒక్కసారి వెరిఫై అయితే ఆ ఫోన్‌లో మళ్ళీ అడగదు.")}</p>
+  <div class="f2"><label>${_t("స్టోర్ రెండో SIM నంబర్")}<input id="vNum" inputmode="numeric" maxlength="10" value="${esc(v.num||'')}" placeholder="10 ${_t("అంకెలు")}"></label>
+  <label class="sw" style="align-self:end;min-height:44px"><input type="checkbox" id="vOn" ${v.on?'checked':''}> ${_t("వెరిఫికేషన్ ఆన్")}</label></div>
+  <div class="btns" style="margin-top:10px"><button class="p" id="vSave">${_t("సేవ్ చేయండి")}</button></div>
+  <details style="margin-top:12px"><summary><b>${_t("📱 రెండో SIM ఫోన్‌లో సెటప్ (ఒక్కసారి)")}</b></summary>
+  <ol style="padding-left:20px;line-height:1.7">
+   <li>${_t("ఆ ఫోన్‌లో F-Droid నుంచి \"SMS to URL Forwarder\" యాప్ ఇన్‌స్టాల్ చేయండి (Play Store లో ఉండదు; Play Protect హెచ్చరిస్తే \"Install anyway\").")}</li>
+   <li>${_t("యాప్‌లో + నొక్కి కొత్త నియమం: Sender లో * పెట్టండి, URL లో కింది లింక్ పేస్ట్ చేయండి. SIM ఎంచుకునే ఆప్షన్ ఉంటే SIM 2 ఎంచుకోండి.")}</li>
+   <li>${_t("SMS అనుమతి ఇవ్వండి; Battery optimization ఆఫ్ / Autostart ఆన్ చేయండి — లేకపోతే ఫోన్ ఆ యాప్‌ని ఆపేస్తుంది.")}</li>
+   <li>${_t("టెస్ట్: మీ మొదటి నంబర్ నుంచి రెండో నంబర్‌కి \"GM 1234\" అని SMS పంపండి. కింద \"చివరిగా వచ్చిన SMS\" లో సమయం కనిపిస్తే సెటప్ సరిగ్గా ఉంది. తర్వాతే వెరిఫికేషన్ ఆన్ చేయండి.")}</li>
+  </ol>
+  <label>${_t("Forwarder లింక్ (రహస్యం — ఎవరికీ పంపకండి)")}<input id="vHook" readonly value="${esc(hook)}"></label>
+  <div class="btns" style="margin-top:8px"><button class="s" id="vCopy">📋 ${_t("లింక్ కాపీ")}</button><button class="s" id="vKey">🔑 ${_t("కొత్త రహస్య లింక్")}</button></div>
+  <p class="mute">${_t("\"GM\" కోడ్ లేని SMS లను సర్వర్ ఎక్కడా సేవ్ చేయదు, వెంటనే వదిలేస్తుంది.")}</p></details>
+  <p class="mute" style="margin:10px 0 0">${_t("చివరిగా వచ్చిన SMS:")} <b>${last}</b> · ${_t("వెరిఫై అయిన కస్టమర్లు:")} <b>${v.verified}</b> <button class="s mini" id="vRef">🔄</button></p>`;
+  $('#vSave').onclick=run(async()=>{await renderVCard({set:true,on:$('#vOn').checked,num:$('#vNum').value.trim()});toast(_t('సేవ్ అయింది.'))});
+  $('#vCopy').onclick=()=>{const i=$('#vHook');i.select();try{navigator.clipboard.writeText(i.value).then(()=>toast(_t('లింక్ కాపీ అయింది.')),()=>{document.execCommand('copy');toast(_t('లింక్ కాపీ అయింది.'))})}catch(e){document.execCommand('copy');toast(_t('లింక్ కాపీ అయింది.'))}};
+  $('#vKey').onclick=run(async()=>{if(!confirmTwice($('#vKey')))return;await renderVCard({newKey:true});toast(_t('కొత్త లింక్ తయారైంది — forwarder యాప్‌లో కొత్త లింక్ పెట్టండి.'))});
+  $('#vRef').onclick=run(()=>renderVCard());if(v.on&&$('#vcard details'))$('#vcard details').open=false}
+function confirmTwice(b){if(b.dataset.c==='1'){b.dataset.c='';return true}b.dataset.c='1';const t=b.textContent;b.textContent=_t('ఖచ్చితంగా? మళ్ళీ నొక్కండి');setTimeout(()=>{b.dataset.c='';b.textContent=t},4000);return false}
 
 // ---------- డెలివరీ బాయ్స్ (అడ్మిన్) ----------
 async function renderRiders(){riders=await api('aRiders',{sid:S.id});const today=new Date().toDateString();
@@ -995,7 +1050,7 @@ const platLbl=p=>p==='app'?_t('📱 Android యాప్'):p==='ios'?_t('🍎 iP
 function iosTip(){if(!IOS||NATIVE||STANDALONE||LS.get('iosTip'))return;const d=document.createElement('div');d.id='iosTip';d.innerHTML=`<span>${_t('📲 iPhone లో యాప్‌లా వాడాలంటే: Safari లో కింద Share ⬆️ బటన్ నొక్కి "Add to Home Screen" ఎంచుకోండి.')}</span><button type="button" aria-label="close">✕</button>`;d.querySelector('button').onclick=()=>{LS.set('iosTip',1);d.remove()};document.body.appendChild(d)}
 let pingT=null;function startPing(){if(pingT)return;const go=()=>{if(!document.hidden&&ses)api('ping',{m:ses.m,r:ses.role==='cust'?'cust':ses.role==='rider'?'rider':'admin',plat:PLAT,loc:ses.role==='cust'&&LIVE&&Date.now()-LIVE.t<300000?LIVE:null},true).catch(()=>{})};go();pingT=setInterval(go,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)go()})}
 (async()=>{try{iosTip()}catch(e){}API=await loadApi();if(!API){$('#setupMsg').classList.remove('hide');$('#lbtn').disabled=true;return}
-  api('info',{},true).then(i=>setAppName(i.appName)).catch(()=>{});
+  api('info',{},true).then(i=>{INFO=i;setAppName(i.appName)}).catch(()=>{});
   ses=LS.get('ses');if(ses)run(start)()})();
 }
 </script>
