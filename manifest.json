@@ -1,0 +1,28 @@
+{
+  "name": "గ్రామ మార్ట్ — హోమ్ డెలివరీ",
+  "short_name": "గ్రామ మార్ట్",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1f8a3b",
+  "theme_color": "#1f8a3b",
+  "lang": "te",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
