@@ -146,7 +146,8 @@ tr.offr td{opacity:.55}tr.offr td:last-child{opacity:1}.lowq input[data-q=set]{b
     <div id="monthly"></div>
     <div id="shut" class="shut hide">ఈ స్టోర్ ప్రస్తుతం మూసి ఉంది. ఆర్డర్లు తర్వాత తీసుకుంటాము.</div>
     <div class="offers" id="offers"></div>
-    <input id="q" placeholder="వెతకండి: బియ్యం, టమాటా, పాలు…" style="margin-bottom:10px">
+    <div class="qwrap"><input id="q" placeholder="వెతకండి: బియ్యం, టమాటా, పాలు…"><button type="button" id="micBtn" class="hide" aria-label="మాట్లాడి వెతకండి" title="మాట్లాడి వెతకండి">🎤</button></div>
+    <div id="again"></div>
         <div class="grid" id="grid"></div>
     <p class="credl"><a href="#" data-cred>📷 ఫోటో క్రెడిట్స్</a></p>
   </div>
@@ -165,6 +166,8 @@ tr.offr td{opacity:.55}tr.offr td:last-child{opacity:1}.lowq input[data-q=set]{b
 </style>
 <div id="cartD" class="dlg hide"><div class="card" id="cartC"></div></div>
 <div id="credD" class="dlg hide"><div class="card" id="credC"></div></div>
+<div id="billD" class="dlg hide"><div class="card" id="billC"></div></div>
+<div id="printArea"></div>
 
 <style>
 #admin{padding:20px 16px 40px}
@@ -195,7 +198,7 @@ a{color:var(--gd)}
 </section>
 <section id="admin" class="wrap hide">
   <div class="abar"><b id="role"></b><select id="aStore"></select><button class="s" id="refresh">రిఫ్రెష్</button><span class="mute" id="lastUp"></span></div>
-  <div class="tabs" id="atabs"><button class="s on" data-a="orders">ఆర్డర్లు</button><button class="s" data-a="plan">రేపటి జాబితా</button><button class="s" data-a="phone">+ ఫోన్ ఆర్డర్</button><button class="s" data-a="asubs">పాల సబ్‌స్క్రిప్షన్లు</button><button class="s" data-a="khata">ఖాతాలు</button><button class="s" data-a="prods">ప్రొడక్ట్స్</button><button class="s" data-a="riders">డెలివరీ బాయ్స్</button><button class="s" data-a="custs">కస్టమర్లు</button><button class="s" data-a="set">స్టోర్ సెట్టింగ్స్</button><button class="s" data-a="stores" id="tabStores">అన్ని స్టోర్లు</button></div>
+  <div class="tabs" id="atabs"><button class="s on" data-a="orders">ఆర్డర్లు</button><button class="s" data-a="plan">రేపటి జాబితా</button><button class="s" data-a="phone">+ ఫోన్ ఆర్డర్</button><button class="s" data-a="asubs">పాల సబ్‌స్క్రిప్షన్లు</button><button class="s" data-a="khata">ఖాతాలు</button><button class="s" data-a="prods">ప్రొడక్ట్స్</button><button class="s" data-a="riders">డెలివరీ బాయ్స్</button><button class="s" data-a="custs">కస్టమర్లు</button><button class="s" data-a="rep">రిపోర్టులు</button><button class="s" data-a="promo">కూపన్లు & పాయింట్లు</button><button class="s" data-a="pur">కొనుగోళ్లు</button><button class="s" data-a="cash">నగదు లెక్క</button><button class="s" data-a="set">స్టోర్ సెట్టింగ్స్</button><button class="s" data-a="stores" id="tabStores">అన్ని స్టోర్లు</button></div>
   <div class="stats" id="stats"></div>
   <div id="orders"></div>
   <div id="plan" class="hide"></div>
@@ -207,6 +210,10 @@ a{color:var(--gd)}
   <div id="custs" class="hide"></div>
   <div id="set" class="hide"></div>
   <div id="stores" class="hide"></div>
+  <div id="rep" class="hide"></div>
+  <div id="promo" class="hide"></div>
+  <div id="pur" class="hide"></div>
+  <div id="cash" class="hide"></div>
 </section>
 
 <div id="toast" class="hide" role="status" aria-live="polite"></div>
@@ -379,7 +386,6 @@ html{transition:background .25s}
 </style>
 <script>
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
-{
 // ▼▼ మీ GitHub Pages config.json లింక్ ఇక్కడ పెట్టండి (Google అకౌంట్ మారినా ఇది మారదు) ▼▼
 const CONFIG_URL='https://gramamartapp.github.io/gramamart/config.json';
 // ▲▲▲▲
@@ -396,6 +402,7 @@ Object.assign(EN,{"మీరు ఇప్పుడు ఉన్న లొకే�
 Object.assign(EN,{"లొకేషన్ లేదు": "No location", "పరిధి బయట": "Outside area", "కి.మీ (పరిధి": "km (area", "కి.మీ)": "km)", "పరిధిలో": "in area", "మ్యాప్‌లో చూడండి": "View on map", "🟢 లైవ్ · ": "🟢 Live · ", "📍 పరిధి బయట నుంచి తెరిచినవాళ్లు": "📍 Opened from outside area", "🗺️ కస్టమర్లు ఎక్కడ ఉన్నారు": "🗺️ Where customers are", "🟢 ఆకుపచ్చ = ఇప్పుడు ఆన్‌లైన్ (లైవ్ లొకేషన్) · 🔴 ఎరుపు = పరిధి బయట నుంచి యాప్ తెరిచినవాళ్లు · వలయం = స్టోర్ డెలివరీ పరిధి. ప్రతి నిమిషం ఆటోమేటిక్‌గా అప్‌డేట్ అవుతుంది.": "🟢 Green = online now (live location) · 🔴 Red = opened the app from outside any store area · Circle = store delivery area. Updates automatically every minute.", "మ్యాప్‌లో చూపించడానికి ఇప్పుడు ఎవరూ లేరు.": "Nobody to show on the map right now.", "అందరూ": "All", "🟢 ఆన్‌లైన్": "🟢 Online", "📍 పరిధి బయట": "📍 Outside area", "లొకేషన్": "Location", "చేరింది:": "Joined:", "\"ఆన్‌లైన్\" అంటే గత 3 నిమిషాల్లో యాప్ తెరిచి ఉంది. ఆన్‌లైన్ వాళ్లకు లైవ్ లొకేషన్, మిగతా వాళ్లకు చివరిసారి యాప్ తెరిచినప్పటి లొకేషన్ చూపిస్తాము. \"పరిధి బయట\" అంటే ఏ స్టోర్ డెలివరీ పరిధిలోనూ లేని చోటు నుంచి యాప్ తెరిచినవాళ్లు — కొత్త స్టోర్ ఎక్కడ పెట్టాలో తెలుసుకోవడానికి పనికొస్తుంది. ఒక్కసారైనా లాగిన్ అయినవాళ్లే ఇక్కడ లెక్కలోకి వస్తారు.": "\"Online\" means the app was open in the last 3 minutes. Online customers show their live location; others show where they last opened the app. \"Outside area\" means they opened the app from a place no store delivers to — useful for deciding where to open a new store. Only people who logged in at least once are counted.", "చివరిసారి:": "Last seen:", "మ్యాప్ లోడ్ కాలేదు. ఇంటర్నెట్ చూడండి.": "Map didn't load. Check internet."});
 Object.assign(EN,{"లైట్ మోడ్": "Light mode", "డార్క్ మోడ్": "Dark mode", "🌙 డార్క్ మోడ్ ఆన్": "🌙 Dark mode on", "☀️ లైట్ మోడ్ ఆన్": "☀️ Light mode on"});
 Object.assign(EN,{"కోడ్ తీసుకుంటున్నాము…": "Getting your code…", "← వెనక్కి": "← Back", "మీ నంబర్ వెరిఫై చేయండి": "Verify your number", "ఒక్కసారి మాత్రమే. మీ ఫోన్ నుంచి ఈ కోడ్‌ను SMS చేయండి — మీ SMS బ్యాలెన్స్ నుంచి సాధారణ SMS లాగా వెళ్తుంది.": "One time only. Send this code by SMS from your phone — it goes as a normal SMS from your SMS balance.", "పంపాల్సిన నంబర్:": "Send to:", "SMS పంపండి": "Send SMS", "మీరు ఇచ్చిన": "Send it from the SIM of", "నంబర్ SIM నుంచే పంపాలి. డ్యూయల్ SIM ఉంటే ఆ SIM ఎంచుకోండి.": "— the number you entered. On dual-SIM phones pick that SIM.", "మీ SMS కోసం ఎదురుచూస్తున్నాము…": "Waiting for your SMS…", "కొత్త కోడ్": "New code", "సమయం అయిపోయింది. \"కొత్త కోడ్\" నొక్కండి.": "Time ran out. Tap \"New code\".", "✅ నంబర్ వెరిఫై అయింది!": "✅ Number verified!", "SMS వెరిఫికేషన్ (రెండో SIM)": "SMS verification (second SIM)", "ఆన్": "On", "ఆఫ్": "Off", "స్టోర్ రెండో SIM నంబర్": "Store's second SIM number", "అంకెలు": "digits", "వెరిఫికేషన్ ఆన్": "Verification on", "📱 రెండో SIM ఫోన్‌లో సెటప్ (ఒక్కసారి)": "📱 Setup on the second-SIM phone (one time)", "Forwarder లింక్ (రహస్యం — ఎవరికీ పంపకండి)": "Forwarder link (secret — don't share)", "లింక్ కాపీ": "Copy link", "కొత్త రహస్య లింక్": "New secret link", "చివరిగా వచ్చిన SMS:": "Last SMS received:", "వెరిఫై అయిన కస్టమర్లు:": "Verified customers:", "ఇంకా ఏ SMS రాలేదు": "No SMS yet", "లింక్ కాపీ అయింది.": "Link copied."});
+Object.assign(EN,{"రిపోర్టులు": "Reports", "కూపన్లు & పాయింట్లు": "Coupons & points", "కొనుగోళ్లు": "Purchases", "నగదు లెక్క": "Cash", "బిల్లు": "Bill", "ప్యాకింగ్ స్లిప్": "Packing slip", "రేటింగ్ ఇవ్వండి": "Rate", "మీరు తరచుగా కొనేవి": "You often buy", "కూపన్ / పాయింట్లు": "Coupon / points", "కూపన్ కోడ్": "Coupon code", "వాడండి": "Apply", "తీసేయండి": "Remove", "నా పాయింట్లు వాడండి": "Use my points", "ఇప్పుడే UPI తో చెల్లించండి": "Pay now with UPI", "UPI యాప్‌లో చెల్లించండి": "Pay in UPI app", "చెల్లించాను": "I have paid", "మీ ఆర్డర్ ఎలా ఉంది?": "How was your order?", "పాయింట్లు": "points", "స్నేహితులను పిలవండి": "Invite friends", "మీ ఆర్డర్‌తో దారిలో ఉన్నారు": "is on the way with your order", "ప్రింట్ / PDF": "Print / PDF", "ధన్యవాదాలు! మళ్ళీ రండి.": "Thank you! Visit again.", "ధర": "Price", "సంఖ్య": "Qty", "తగ్గింపు": "Discount", "అమ్మకం": "Sales", "సగటు ఆర్డర్": "Avg order", "లాభం (అంచనా)": "Profit (est.)", "మళ్ళీ కొన్నవాళ్లు": "Repeat customers", "రేటింగ్": "Rating", "రోజువారీ అమ్మకం": "Daily sales", "ఎక్కువ అమ్ముడైనవి": "Top sellers", "లాభం": "Profit", "చెల్లింపు విధానం": "Payment method", "విభాగాల వారీగా": "By category", "కస్టమర్ల అభిప్రాయాలు": "Customer reviews", "కొత్త కూపన్": "New coupon", "కోడ్": "Code", "రకం": "Type", "విలువ": "Value", "కొన్న ధర": "Cost price", "సప్లయర్": "Supplier", "సప్లయర్లు": "Suppliers", "స్టాక్‌లో చేర్చండి": "Add to stock", "ఇటీవలి కొనుగోళ్లు": "Recent purchases", "ఈరోజు వసూలు": "Collected today", "ఈరోజు జమ": "Deposited today", "దగ్గర ఉన్నది": "In hand", "జమ": "Deposit", "🎤 మాట్లాడండి… ఉదా: \"టమాటా\"": "🎤 Speak… e.g. \"tomato\""});
 Object.assign(EN,{"🍎 iPhone యాప్":"🍎 iPhone app","📲 హోమ్ స్క్రీన్ యాప్":"📲 Home-screen app","iPhone యాప్ వాడేవాళ్లు":"Using iPhone app","హోమ్ స్క్రీన్ యాప్":"Home-screen app","📲 iPhone లో యాప్‌లా వాడాలంటే: Safari లో కింద Share ⬆️ బటన్ నొక్కి \"Add to Home Screen\" ఎంచుకోండి.":"📲 To use this like an app on iPhone: tap the Share ⬆️ button at the bottom in Safari and choose \"Add to Home Screen\"."});
 Object.assign(EN,{"మాంసం & గుడ్లు": "Meat & Eggs", "ఫోటో క్రెడిట్స్": "Photo credits", "ఈ ఫోటోలు Wikimedia Commons నుంచి, వాటి లైసెన్స్ ప్రకారం వాడాము. స్టోర్ వాళ్లు తీసిన ఫోటోలు ఈ జాబితాలో ఉండవు.": "These photos are from Wikimedia Commons, used under their licences. Photos taken by the store are not listed here.", "<p class=\"mute\">ఏమీ లేవు.</p>": "<p class=\"mute\">None.</p>", "మాత్రమే మిగిలాయి": "left only", "లెక్క లేదు": "not counted", "ఇప్పుడు ఉన్న స్టాక్": "Current stock", "+ జోడించు": "+ add", "తక్కువ హెచ్చరిక": "Low alert at", "అమ్మకానికి": "For sale", "తక్కువ స్టాక్": "low stock", "⚠️ తక్కువ స్టాక్": "⚠️ Low stock", "నిల్వ (స్టాక్)": "Stock count", "స్టాక్ నిర్వహణ": "Stock management", "ఆర్డర్ వచ్చినప్పుడు స్టాక్ ఆటోమేటిక్‌గా తగ్గుతుంది, ఆర్డర్ రద్దయితే తిరిగి కలుస్తుంది. స్టాక్ 0 అయితే కస్టమర్లకు కనిపించదు. \"లెక్క లేదు\" అంటే ఆ వస్తువు స్టాక్ లెక్కించము.": "Stock goes down automatically when an order comes in and comes back if the order is cancelled. At 0 the item is hidden from customers. \"not counted\" means stock is not tracked for that item.", "📥 Excel టెంప్లేట్ డౌన్‌లోడ్": "📥 Download Excel template", "📤 Excel/CSV అప్‌లోడ్": "📤 Upload Excel/CSV", "📜 స్టాక్ చరిత్ర": "📜 Stock history", "వేరే స్టోర్‌కి స్టాక్ పంపండి": "Send stock to another store", "ఎంత": "How many", "పంపండి": "Send", "టెంప్లేట్ డౌన్‌లోడ్ అయింది. \"జోడించే స్టాక్\" నింపి అప్‌లోడ్ చేయండి.": "Template downloaded. Fill \"జోడించే స్టాక్\" (stock to add) and upload it.", "ఫైల్‌లో మార్పులు ఏమీ లేవు.": "No changes found in the file.", "వస్తువులు అప్‌డేట్ అయ్యాయి": "items updated", "కొత్తవి": "new", "దొరకనివి:": "Not found:", "సమయం": "Time", "మార్పు": "Change", "మిగిలింది": "Left", "కారణం": "Reason", "ఇంకా ఏమీ లేదు.": "Nothing yet.", "వస్తువు, పరిమాణం ఇవ్వండి.": "Choose item and quantity.", "పంపాము.": "sent.", "సరైన సంఖ్య ఇవ్వండి.": "Enter a valid number.", "ఇప్పుడు": "now", "వస్తువుల స్టాక్ తక్కువగా ఉంది": "items are low on stock", "Excel లైబ్రరీ లోడ్ కాలేదు. ఇంటర్నెట్ చెక్ చేయండి.": "Could not load Excel support. Check the internet.", "సరైన స్టోర్, పరిమాణం ఇవ్వండి.": "Choose a valid store and quantity.", "స్టాక్ అయిపోయింది.": "is out of stock.", "మాత్రమే మిగిలింది.": "left only."});
 EN['· 30 రోజులకు సుమారు']='· 30 days approx.';
@@ -479,9 +486,9 @@ async function loadApi(){let a=LS.get('api');
     try{const c=await(await fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'})).json();if(c&&typeof c.api==='string'&&c.api.startsWith('https://')){a=c.api;break}}catch(e){}}
   if(a)LS.set('api',a);return a}
 async function api(a,d={},quiet){if(!API)throw new Error(_t('సర్వర్ లింక్ లేదు.'));if(!quiet)busy(true);
-  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a,token:ses&&ses.token,...d})});
+  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a,token:ses&&ses.token,ctok:ses&&ses.ctok,...d})});
     let j;try{j=await r.json()}catch(e){throw new Error(_t('సర్వర్ నుంచి సరైన జవాబు రాలేదు.'))}
-    if(!j.ok){if(j.error==='SESSION'){toast(_t('లాగిన్ సమయం అయిపోయింది. మళ్ళీ లాగిన్ అవ్వండి.'),1);setTimeout(logout,1500)}throw new Error(_t(j.error))}
+    if(!j.ok){if(j.error==='SESSION_C'&&!quiet&&ses){toast(_t('భద్రత కోసం మళ్ళీ లాగిన్ అవ్వండి.'),1);setTimeout(logout,1500)}if(j.error==='SESSION'){toast(_t('లాగిన్ సమయం అయిపోయింది. మళ్ళీ లాగిన్ అవ్వండి.'),1);setTimeout(logout,1500)}throw new Error(_t(j.error))}
     return j.data}
   catch(e){if(e instanceof TypeError)throw new Error(_t('ఇంటర్నెట్ కనెక్షన్ లేదు. మళ్ళీ ప్రయత్నించండి.'));throw e}
   finally{if(!quiet)busy(false)}}
@@ -515,7 +522,7 @@ async function showVerify(m,n){clearInterval(vPoll);const box=$('#vbox');$('#lf'
   vPoll=setInterval(async()=>{if(busyC)return;if(Date.now()-t0>15*60000){clearInterval(vPoll);$('#vSt').textContent=_t('సమయం అయిపోయింది. "కొత్త కోడ్" నొక్కండి.');return}
     busyC=true;try{const r=await api('vCheck',{m,vn:v.vn},true);if(r.expired){clearInterval(vPoll);$('#vSt').textContent=_t('సమయం అయిపోయింది. "కొత్త కోడ్" నొక్కండి.')}
       else if(r.ok){clearInterval(vPoll);LS.set('dk_'+m,r.dk);$('#vSt').textContent=_t('✅ నంబర్ వెరిఫై అయింది!');
-        const c=await api('login',{m,name:n,plat:PLAT,dk:r.dk});ses={m,role:'cust',name:c.name,cust:c};LS.set('ses',ses);hideVerify();await start()}}
+        const c=await api('login',{m,name:n,plat:PLAT,dk:r.dk});ses={m,role:'cust',name:c.name,cust:c,ctok:c.tok};LS.set('ses',ses);hideVerify();await start()}}
     catch(x){}finally{busyC=false}},3000)}
 function hideVerify(){clearInterval(vPoll);$('#vbox').classList.add('hide');$('#lf').classList.remove('hide')}
 
@@ -525,12 +532,12 @@ const mobChk=async()=>{const m=$('#mob').value.trim();let a=false;if(/^[6-9]\d{9
 $('#lf').addEventListener('submit',run(async e=>{e.preventDefault();const m=$('#mob').value.trim(),err=t=>{$('#lmsg').textContent=t};err('');
   if(!/^[6-9]\d{9}$/.test(m))return err(_t('సరైన 10 అంకెల మొబైల్ నంబర్ ఇవ్వండి.'));
   try{if(await checkAdmin(m)){const d=await api('adminLogin',{m,pin:$('#pin').value});ses={m,role:d.role,token:d.token,name:d.name||''}}
-    else{const n=$('#nm').value.trim();if(n.length<2)return err(_t('మీ పేరు ఇవ్వండి.'));let c;try{c=await api('login',{m,name:n,plat:PLAT,dk:LS.get('dk_'+m)||''})}catch(x){if(x.message==='VERIFY')return showVerify(m,n);throw x}ses={m,role:'cust',name:c.name,cust:c}}}
+    else{const n=$('#nm').value.trim();if(n.length<2)return err(_t('మీ పేరు ఇవ్వండి.'));let c;try{c=await api('login',{m,name:n,plat:PLAT,dk:LS.get('dk_'+m)||''})}catch(x){if(x.message==='VERIFY')return showVerify(m,n);throw x}ses={m,role:'cust',name:c.name,cust:c,ctok:c.tok}}}
   catch(x){return err(x.message)}
   LS.set('ses',ses);await start()}));
 async function start(){$('#login').classList.add('hide');$('#logout').classList.remove('hide');
   startPing();
-  if(ses.role==='cust'){try{ses.cust=await api('login',{m:ses.m,name:ses.name,plat:PLAT,dk:LS.get('dk_'+ses.m)||''});LS.set('ses',ses)}catch(e){if(/అడ్మిన్|admin/i.test(e.message))return logout();if(e.message==='VERIFY'){const m=ses.m,n=ses.name;LS.del('ses');ses=null;$('#login').classList.remove('hide');$('#logout').classList.add('hide');$('#mob').value=m;$('#nm').value=n;return showVerify(m,n)}}
+  if(ses.role==='cust'){try{ses.cust=await api('login',{m:ses.m,name:ses.name,plat:PLAT,dk:LS.get('dk_'+ses.m)||''});ses.ctok=ses.cust.tok;LS.set('ses',ses)}catch(e){if(/అడ్మిన్|admin/i.test(e.message))return logout();if(e.message==='VERIFY'){const m=ses.m,n=ses.name;LS.del('ses');ses=null;$('#login').classList.remove('hide');$('#logout').classList.add('hide');$('#mob').value=m;$('#nm').value=n;return showVerify(m,n)}}
     stores=await api('stores');$('#sub').textContent=_t('నమస్తే ')+ses.name;const c=ses.cust;
     showPick()}
   else if(ses.role==='rider'){$('#rider').classList.remove('hide');await initRider()}
@@ -595,11 +602,11 @@ function renderMonthly(){const l=monthlyList(),ids=Object.keys(l).filter(id=>P(i
   $('#monthly').innerHTML=ids.length?`<div class="mcard"><span><b>${_t("మీ నెల సరుకుల లిస్ట్")}</b><br><span class="mute">${ids.length} ${_t("వస్తువులు · సుమారు")} ${rs(ids.reduce((a,id)=>a+P(id).pr*l[id],0))}</span></span><button class="p" id="mAdd">${_t("కార్ట్‌లో వేయండి")}</button></div>`:'';
   const b=$('#mAdd');if(b)b.onclick=()=>{ids.forEach(id=>cart[id]=Math.max(cart[id]||0,l[id]));keepCart();renderGrid();renderBar();toast(_t('నెల లిస్ట్ కార్ట్‌లో వేశాము.'))}}
 function itemRow(p,subc,pre){const c=CATS.find(x=>x[0]===p.c)||CATS[0],n=cart[p.id]||0,pc=p.mrp>p.pr?Math.round((p.mrp-p.pr)/p.mrp*100):0;
-  return `<div class="irow"><div class="iimg">${tile(p,c)}${pc?`<span class="off">${pc}%</span>`:''}</div><div class="iinfo"><b class="inm">${esc(pn(p))}</b><span class="mute">${esc(uT(p.u))}${pre.includes(p.c)?_t(' · ముందు రోజు ఆర్డర్'):''}</span>
+  return `<div class="irow"><div class="iimg">${tile(p,c)}${pc?`<span class="off">${pc}%</span>`:''}</div><div class="iinfo"><b class="inm">${esc(pn(p))}</b><span class="mute">${esc(uT(p.u))}${pre.includes(p.c)?_t(' · ముందు రోజు ఆర్డర్'):''}</span>${szChips(p)}
   <span class="ipr"><b>${rs(p.pr)}</b>${pc?` <span class="mrp">MRP ${rs(p.mrp)}</span> <span class="save">${rs(p.mrp-p.pr)} ${_t("ఆదా")}</span>`:''}</span>${p.offer?`<span class="tag">${esc(p.offer)}</span>`:''}${isLow(p)?`<span class="lowtag">${p.qty} ${_t("మాత్రమే మిగిలాయి")}</span>`:''}
   ${subc.includes(p.c)?`<button class="s mini" data-sub="${p.id}">${_t("రోజూ కావాలా? సబ్‌స్క్రైబ్")}</button>`:''}</div>
   <div class="iact">${n?`<div class="qty v"><button class="p" data-p="${p.id}" aria-label="${_t("పెంచు")}">+</button><span>${n}</span><button class="s" data-m="${p.id}" aria-label="${_t("తగ్గించు")}">−</button></div>`:`<button class="p" data-p="${p.id}">${_t("వేయండి")}</button>`}</div></div>`}
-function renderGrid(){const q=$('#q').value.trim(),subc=csv(S.subCats),pre=csv(S.preCats),av=prods.filter(p=>p.on&&!sold(p));
+function renderGrid(){const q=$('#q').value.trim(),subc=csv(S.subCats),pre=csv(S.preCats),av=prods.filter(p=>p.on&&!sold(p)&&grpShow(p));
   if(q){const l=av.filter(p=>matchP(p,q));$('#grid').innerHTML=`<div class="ilist">${l.map(p=>itemRow(p,subc,pre)).join('')||_t('<p class="mute">ఏమీ దొరకలేదు.</p>')}</div>`;loadImgs();return}
   $('#grid').innerHTML=CATS.slice(1).map(c=>{const l=av.filter(p=>p.c===c[0]);if(!l.length)return'';const open=cat===c[0],nc=l.reduce((a,p)=>a+(cart[p.id]||0),0);
     return `<div class="catb${open?' open':''}"><button class="cath" data-cat="${c[0]}" style="--cc:${c[2]}"><span class="ce">${CEMO[c[0]]||'🛒'}</span><span class="cn"><b>${c[1]}</b><span class="mute">${l.length} ${_t("వస్తువులు")}${nc?` · ${_t("కార్ట్‌లో")} ${nc}`:''}</span></span><span class="chev">${open?'▲':'▼'}</span></button>${open?`<div class="ilist">${l.map(p=>itemRow(p,subc,pre)).join('')}</div>`:''}</div>`}).join('')||_t('<p class="mute">ఏమీ దొరకలేదు.</p>');loadImgs()}
@@ -624,7 +631,7 @@ function renderBar(){const n=Object.values(cart).reduce((a,b)=>a+b,0),s=sub();$(
 const openD=()=>$('#cartD').classList.remove('hide'),closeD=()=>$('#cartD').classList.add('hide');
 $('#cartBtn').onclick=$('#goCart').onclick=()=>{openD();renderCart()};
 $('#cartD').onclick=e=>{if(e.target.id==='cartD')closeD()};
-function renderCart(){const s=sub(),f=fee(s),c=cust(),st=S,dc=disc(s),sv=mrpSum()-s+dc,tot=s-dc+f,cats=Object.keys(cart).map(id=>P(id)?.c).filter(Boolean);
+function renderCart(){const s=sub(),f=fee(s),c=cust(),st=S,dc=disc(s),sv=mrpSum()-s+dc,tot=Math.max(0,s-dc-xDisc(s-dc))+f,cats=Object.keys(cart).map(id=>P(id)?.c).filter(Boolean);
   const keepDay=radio('cday'),keepSlot=radio('cslot'),keepPm=radio('pm');
   const items=Object.entries(cart).map(([id,q])=>{const p=P(id);return p?`<div class="row"><span>${esc(pn(p))} <span class="mute">× ${q}</span></span><div class="qty" style="width:150px"><button class="s" data-m="${id}">−</button><span>${rs(p.pr*q)}</span><button class="p" data-p="${id}">+</button></div></div>`:''}).join('');
   const vill=csv(st.villages),khOk=st.khata&&kh.limit>0,khLeft=kh.limit-kh.balance;
@@ -643,6 +650,7 @@ function renderCart(){const s=sub(),f=fee(s),c=cust(),st=S,dc=disc(s),sv=mrpSum(
    <p class="note" style="margin:0">💡 ${_t("మీరు ఇప్పుడు ఉన్న లొకేషన్‌కి ఆర్డర్ పంపితే డెలివరీ బాయ్ నేరుగా మీ దగ్గరికి వచ్చి త్వరగా డెలివరీ చేసే అవకాశం ఉంది. వేరే ఇంటికి పంపాల్సినప్పుడు మాత్రమే \"కాదు\" ఎంచుకోండి.")}</p>
    <div id="gpsBox" class="${lhSel==='0'?'hide':''}"><span id="gpsMsg" class="mute" style="display:block;margin-bottom:6px">${locLine()}</span><label>${_t("ఇంటి నంబర్ / పేరు (ఐచ్ఛికం)")}<input id="ca1" placeholder="${_t("ఉదా: 2-45, రాము ఇల్లు")}"></label></div>
    <div id="adrBox" class="${lhSel==='0'?'':'hide'}"><label>${_t("పూర్తి చిరునామా")}<textarea id="ca" rows="2" placeholder="${_t("ఇంటి నంబర్, వీధి, కాలనీ")}">${esc(c.addr)}</textarea></label><label>${_t("దగ్గరలో గుర్తు (ల్యాండ్‌మార్క్)")}<input id="clm" placeholder="${_t("ఉదా: రామాలయం ఎదురుగా, స్కూల్ పక్కన")}"></label></div></div>
+  ${rewardsBox(s-dc)}
   <div class="pay"><b>${_t("చెల్లింపు")}</b>${st.cod?`<label><input type="radio" name="pm" value="COD" ${!keepPm||keepPm==='COD'?'checked':''}> ${_t("క్యాష్ ఆన్ డెలివరీ")}</label>`:''}${st.upi?`<label><input type="radio" name="pm" value="UPI" ${keepPm==='UPI'||!st.cod&&!keepPm?'checked':''}> UPI${st.upiId?' ('+esc(st.upiId)+')':''} ${_t("— డెలివరీ సమయంలో స్కాన్ చేయండి")}</label>`:''}
    ${khOk?`<label><input type="radio" name="pm" value="KHATA" ${keepPm==='KHATA'?'checked':''} ${tot>khLeft?'disabled':''}> ${_t("ఖాతా (ఉద్దెర) — బాకీ")} ${rs(kh.balance)} ${_t("/ పరిమితి")} ${rs(kh.limit)}${tot>khLeft?_t(' · పరిమితి సరిపోదు'):''}</label>`:''}</div>
   <button class="o" id="place">${_t("ఆర్డర్ చేయండి ·")} ${rs(tot)}</button><p class="mute" id="cmsg" style="color:#b3261e"></p>`:''}`;
@@ -650,7 +658,7 @@ function renderCart(){const s=sub(),f=fee(s),c=cust(),st=S,dc=disc(s),sv=mrpSum(
   $$('[name=lhere]').forEach(r=>r.onchange=()=>{if(!r.checked)return;lhSel=r.value;$('#gpsBox').classList.toggle('hide',lhSel==='0');$('#adrBox').classList.toggle('hide',lhSel!=='0');if(lhSel==='1')freshLoc().then(()=>{const g=$('#gpsMsg');if(g)g.textContent=locLine()}).catch(()=>{const g=$('#gpsMsg');if(g)g.textContent=locLine()})});
   if(lhSel!=='0'&&!(LIVE&&Date.now()-LIVE.t<120000))freshLoc().then(()=>{const g=$('#gpsMsg');if(g)g.textContent=locLine()}).catch(()=>{});
   const sm=$('#saveM');if(sm)sm.onclick=run(async()=>{const mo=await api('saveMonthly',{m:ses.m,sid:st.id,list:cart});ses.cust.monthly=mo;LS.set('ses',ses);renderMonthly();toast(_t('నెల సరుకుల లిస్ట్ సేవ్ అయింది. వచ్చే నెల ఒక్క బటన్‌తో కార్ట్‌లో వేయవచ్చు.'))});
-  const pl=$('#place');if(pl)pl.onclick=async()=>{const msg=t=>{$('#cmsg').textContent=t};
+  const pl=$('#place');if(pl)pl.onclick=async()=>{const msg=t=>{const m=$('#cmsg');if(m)m.textContent=t;else if(t)toast(t,1)};
     if(!st.open)return msg(_t('స్టోర్ మూసి ఉంది.'));if(s<st.minOrder)return msg(`${_t("కనీస ఆర్డర్")} ${rs(st.minOrder)}.`);
     const gps=radio('lhere')!=='0',pm=radio('pm');let a;
     if(gps)a=$('#ca1').value.trim();else{const ad=$('#ca').value.trim(),lm=$('#clm').value.trim();if(ad.length<5)return msg(_t('పూర్తి చిరునామా ఇవ్వండి.'));if(lm.length<3)return msg(_t('దగ్గరలో ఏదైనా గుర్తు (ల్యాండ్‌మార్క్) ఇవ్వండి.'));a=ad+' · '+_t('గుర్తు:')+' '+lm}
@@ -662,10 +670,10 @@ function renderCart(){const s=sub(),f=fee(s),c=cust(),st=S,dc=disc(s),sv=mrpSum(
     const here=gps?loc:ol;
     if(hasLL(st)&&!here){pl.disabled=false;return msg(_t('మీరు ఇప్పుడు ఉన్న లొకేషన్ దొరకలేదు. స్టోర్ పరిధిలో నుంచి మాత్రమే ఆర్డర్ చేయవచ్చు — Location ఆన్ చేసి మళ్ళీ నొక్కండి.'))}
     if(!inRange(here,st)){pl.disabled=false;return msg(`${_t("మీరు ఇప్పుడు ఉన్న చోటు")} ${esc(st.name)} ${_t("డెలివరీ పరిధి")} (${st.radius} ${_t("కి.మీ")}) ${_t("బయట ఉంది — మీకు")} ${kmT(km(here,st))}. ${_t("పరిధిలో నుంచి మాత్రమే ఆర్డర్ చేయవచ్చు.")}`)}
-    try{const o=await api('order',{m:ses.m,sid:st.id,items:Object.entries(cart).map(([id,q])=>({id:+id,q})),dday:radio('cday'),slot:radio('cslot'),village:$('#cv')?$('#cv').value:'',addr:a,pm,lmode:gps?'gps':'addr',loc:loc?{lat:loc.lat,lng:loc.lng,acc:loc.acc||0}:null,oloc:ol?{lat:ol.lat,lng:ol.lng,acc:ol.acc||0}:null});
-      if(!gps)Object.assign(ses.cust,{addr:a});Object.assign(ses.cust,{village:o.village});LS.set('ses',ses);cart={};pickedLoc=null;keepCart();renderBar();renderGrid();if(pm==='KHATA')kh.balance+=o.tot;
-      $('#cartC').innerHTML=`<h3>${_t("ఆర్డర్ #")}${o.id} ${_t("అందింది!")}</h3>${o.tot!==tot?`<p class="mute">${_t("ధరలు మారినందున మొత్తం")} ${rs(o.tot)} ${_t("అయింది.")}</p>`:''}<p><b>${dayLbl(o.dday)}${o.slot?' · '+esc(sT(o.slot)):''}</b> ${_t("డెలివరీ చేస్తాము.")} ${esc(st.name)} ${_t("నుంచి త్వరలో")} <b>${esc(ses.m)}</b> ${_t("నంబర్‌కి ఫోన్ చేసి ఆర్డర్ కన్ఫర్మ్ చేస్తారు.")}</p><button class="p" id="ok2">${_t("సరే")}</button>`;
-      $('#ok2').onclick=closeD}
+    try{const o=await api('order',{m:ses.m,sid:st.id,items:Object.entries(cart).map(([id,q])=>({id:+id,q})),dday:radio('cday'),slot:radio('cslot'),village:$('#cv')?$('#cv').value:'',addr:a,pm,lmode:gps?'gps':'addr',loc:loc?{lat:loc.lat,lng:loc.lng,acc:loc.acc||0}:null,oloc:ol?{lat:ol.lat,lng:ol.lng,acc:ol.acc||0}:null,coupon:CPN.code||'',usePts:!!usePts,ref:($('#cRef')&&$('#cRef').value.trim())||''});
+      if(!gps)Object.assign(ses.cust,{addr:a});Object.assign(ses.cust,{village:o.village});LS.set('ses',ses);cart={};pickedLoc=null;CPN={};usePts=false;keepCart();renderBar();renderGrid();if(pm==='KHATA')kh.balance+=o.tot;if(o.ptsUsed)ses.cust.pts=Math.max(0,(ses.cust.pts||0)-o.ptsUsed);LS.set('ses',ses);
+      $('#cartC').innerHTML=`<h3>${_t("ఆర్డర్ #")}${o.id} ${_t("అందింది!")}</h3>${o.tot!==tot?`<p class="mute">${_t("ధరలు మారినందున మొత్తం")} ${rs(o.tot)} ${_t("అయింది.")}</p>`:''}<p><b>${dayLbl(o.dday)}${o.slot?' · '+esc(sT(o.slot)):''}</b> ${_t("డెలివరీ చేస్తాము.")} ${esc(st.name)} ${_t("నుంచి త్వరలో")} <b>${esc(ses.m)}</b> ${_t("నంబర్‌కి ఫోన్ చేసి ఆర్డర్ కన్ఫర్మ్ చేస్తారు.")}</p>${pm==='UPI'?upiBox(o,st):''}<button class="p" id="ok2">${_t("సరే")}</button>`;
+      $('#ok2').onclick=closeD;askNotif();rememberSt([o])}
     catch(e){msg(e.message);pl.disabled=false}}}
 // పాల సబ్‌స్క్రిప్షన్ (కస్టమర్)
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(!b)return;const p=P(b.dataset.sub),c=cust();openD();
@@ -708,14 +716,14 @@ const oCard=(o,adm)=>`<div class="card ord"><div class="row"><b>#${o.id} · ${ad
   ${o.dday?`<b style="color:var(--gd)">${_t("డెలివరీ:")} ${dayLbl(o.dday)}${o.slot?' · '+esc(sT(o.slot)):''}</b>`:''}
   ${adm?`<div class="row" style="justify-content:flex-start"><a class="call" href="tel:${esc(o.m)}">${_t("ఫోన్ చేయండి")}</a><b style="font-family:Inter,sans-serif;font-size:18px">${esc(o.m)}</b></div>${locLinks(o)}${o.note?`<span class="mute">${_t("గమనిక:")} ${esc(o.note)}</span>`:''}${riderLine(o)}`:''}
   <span class="mute">${when(o.t)}${o.village?' · '+esc(o.village):''} · ${esc(o.addr)}</span><span>${o.items.map(i=>esc(iN(i))+' × '+i.q).join(', ')}</span>
-  <div class="row"><span>${PM[o.pm]||esc(o.pm)} ${o.paid?_t('· చెల్లించారు'):''}</span><b>${rs(o.tot)} <span class="mute">${_t("(డెలివరీ")} ${o.fee?rs(o.fee):_t('ఉచితం')})</span></b></div>${adm?adminBtns(o):`<div class="btns"><button class="s" data-again="${o.id}">${_t("మళ్ళీ ఆర్డర్ చేయండి")}</button></div>`}</div>`;
+  <div class="row"><span>${PM[o.pm]||esc(o.pm)} ${o.paid?_t('· చెల్లించారు'):''}</span><b>${rs(o.tot)} <span class="mute">${_t("(డెలివరీ")} ${o.fee?rs(o.fee):_t('ఉచితం')})</span></b></div>${adm?adminBtns(o):`<div class="btns"><button class="s" data-again="${o.id}">${_t("మళ్ళీ ఆర్డర్ చేయండి")}</button><button class="s" data-bill="${o.id}">🧾 ${_t("బిల్లు")}</button>${o.st==='done'&&!o.rate?`<button class="s" data-rate="${o.id}">⭐ ${_t("రేటింగ్ ఇవ్వండి")}</button>`:''}${o.rate?`<span class="mute">${'⭐'.repeat(o.rate)}</span>`:''}</div>`}</div>`;
 
 // ---------- అడ్మిన్ ----------
 const NEXT={new:[['ok',_t('ఫోన్‌లో కన్ఫర్మ్ అయింది')],['cx',_t('రద్దు')]],ok:[['prep',_t('సిద్ధం చేయడం మొదలు')],['cx',_t('రద్దు')]],prep:[['ready',_t('పికప్‌కి సిద్ధం')],['cx',_t('రద్దు')]],ready:[['way',_t('డెలివరీకి పంపు')],['cx',_t('రద్దు')]],way:[['done',_t('డెలివరీ అయింది')]]};
 let riders=[];const rName=id=>(riders.find(r=>r.id===id)||{}).name||'';
 const riderLine=o=>`${riders.length&&!['done','cx'].includes(o.st)?`<label class="rsel">🛵 ${_t("డెలివరీ బాయ్")}<select data-rider="${o.id}"><option value="0">${_t("— ఎవరూ లేరు —")}</option>${riders.filter(r=>r.active||r.id===o.rider).map(r=>`<option value="${r.id}" ${r.id===o.rider?'selected':''}>${esc(r.name)}</option>`).join('')}</select></label>`:o.rider?`<span>🛵 ${esc(rName(o.rider))}</span>`:''}${o.rnote?`<span class="rnote">💬 ${esc(o.rnote)}${o.rt?' · '+esc(o.rt):''}</span>`:''}`;
 document.addEventListener('change',e=>{const s=e.target.closest('[data-rider]');if(!s)return;run(async()=>{const o=await api('aAssign',{id:+s.dataset.rider,rider:+s.value});const x=orders.find(y=>y.id===o.id);if(x)Object.assign(x,o);toast(_t('సేవ్ అయింది.'))})()});
-const adminBtns=o=>`<div class="btns">${(NEXT[o.st]||[]).map(([s,l])=>`<button class="${s==='cx'?'s':'p'}" data-os="${o.id}:${s}">${l}</button>`).join('')}${o.st==='new'?`<button class="s" data-nr="${o.id}">${_t("ఫోన్ ఎత్తలేదు")}</button>`:''}${o.st!=='cx'&&!o.paid?`<button class="s" data-paid="${o.id}">${_t("డబ్బు అందింది")}</button>`:''}</div>`;
+const adminBtns=o=>`<div class="btns">${(NEXT[o.st]||[]).map(([s,l])=>`<button class="${s==='cx'?'s':'p'}" data-os="${o.id}:${s}">${l}</button>`).join('')}${o.st==='new'?`<button class="s" data-nr="${o.id}">${_t("ఫోన్ ఎత్తలేదు")}</button>`:''}${o.st!=='cx'&&!o.paid?`<button class="s" data-paid="${o.id}">${_t("డబ్బు అందింది")}</button>`:''}<button class="s" data-slip="${o.id}">🖨️ ${_t("ప్యాకింగ్ స్లిప్")}</button><button class="s" data-bill="${o.id}">🧾 ${_t("బిల్లు")}</button></div>${o.rate?`<span class="mute">${_t("కస్టమర్ రేటింగ్:")} ${'⭐'.repeat(o.rate)}${o.rnote2?' · '+esc(o.rnote2):''}</span>`:''}`;
 async function initAdmin(){$('#role').textContent=ses.role==='super'?_t('మెయిన్ అడ్మిన్'):_t('స్టోర్ అడ్మిన్');$('#tabStores').classList.toggle('hide',ses.role!=='super');
   aStores=await api('aStores');S=aStores[0];if(!S){$('#orders').innerHTML=_t('<p class="mute">మీకు ఏ స్టోర్ కేటాయించలేదు.</p>');return}
   fillStoreSel();await loadStore();
@@ -740,9 +748,9 @@ document.addEventListener('click',run(async e=>{const s=e.target.closest('[data-
   else if(p)await api('aPaid',{id:+p.dataset.paid});
   else if(nr)await api('aNoAnswer',{id:+nr.dataset.nr});else return;
   await loadOrders()}));
-const TABS=['orders','plan','phone','asubs','khata','prods','riders','custs','set','stores'];
+const TABS=['orders','plan','phone','asubs','khata','prods','riders','custs','set','stores','rep','promo','pur','cash'];
 $$('[data-a]').forEach(b=>b.onclick=run(async()=>{const t=b.dataset.a;$$('[data-a]').forEach(x=>x.classList.toggle('on',x===b));TABS.forEach(k=>$('#'+k).classList.toggle('hide',k!==t));$('#stats').classList.toggle('hide',t!=='orders');
-  if(t==='plan')await renderPlan();if(t==='asubs')await renderASubs();if(t==='khata')await renderKhata();if(t==='riders')await renderRiders();if(t==='custs')await renderCusts()}));
+  if(t==='plan')await renderPlan();if(t==='asubs')await renderASubs();if(t==='khata')await renderKhata();if(t==='riders')await renderRiders();if(t==='custs')await renderCusts();if(t==='rep')await renderRep();if(t==='promo')await renderPromo();if(t==='pur')await renderPur();if(t==='cash')await renderCash()}));
 
 
 // ---------- కస్టమర్లు: ఎంత మంది, చివరిసారి వచ్చింది, ఆన్‌లైన్, లొకేషన్, పరిధి బయట ----------
@@ -930,7 +938,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ks]');if(!
 
 // ప్రొడక్ట్స్
 function pVis(){const q=($('#pfq')||{}).value||'',c=($('#pfc')||{}).value||'all',st=($('#pfs')||{}).value||'all';return prods.filter(p=>(c==='all'||p.c===c)&&(st==='all'||(st==='low'?isLow(p):(st==='on')===!!p.on))&&matchP(p,q.trim()))}
-function prow(p){return `<tr data-row="${p.id}" class="${p.on?'':'offr'}"><td><div class="pimg">${tile(p,CATS.find(c=>c[0]===p.c)||CATS[0])}</div><label class="s mini">${_t(p.img?"ఫోటో మార్చండి":"ఫోటో పెట్టండి")}<input type="file" accept="image/*" data-photo="${p.id}" hidden></label>${p.img?`<button class="s mini" data-nophoto="${p.id}">${_t("ఫోటో తీసేయండి")}</button>`:""}</td><td>${esc(p.n)} <span class="mute">${esc(uT(p.u))}</span><input data-k="en" data-id="${p.id}" value="${esc(p.en||"")}" placeholder="${_t("ఇంగ్లీష్ పేరు")}" style="margin-top:6px"><select data-k="c" data-id="${p.id}" style="margin-top:6px" aria-label="${_t("విభాగం")}">${CATS.slice(1).map(c=>`<option value="${c[0]}" ${c[0]===p.c?'selected':''}>${c[1]}</option>`).join('')}</select></td><td><input data-k="mrp" data-id="${p.id}" value="${p.mrp}" inputmode="numeric" style="max-width:100px"></td><td><input data-k="pr" data-id="${p.id}" value="${p.pr}" inputmode="numeric" style="max-width:100px"></td><td><input data-k="offer" data-id="${p.id}" value="${esc(p.offer)}" placeholder="${_t("ఉదా: 2 కొంటే 1 ఉచితం")}"></td><td><div class="stk ${isLow(p)?'lowq':''}"><input data-q="set" data-id="${p.id}" value="${p.qty===null||p.qty===undefined?'':p.qty}" placeholder="${_t("లెక్క లేదు")}" inputmode="numeric" style="max-width:96px" aria-label="${_t("ఇప్పుడు ఉన్న స్టాక్")}"><input data-q="add" data-id="${p.id}" placeholder="${_t("+ జోడించు")}" inputmode="numeric" style="max-width:96px"><label class="mute">${_t("తక్కువ హెచ్చరిక")} <input data-q="low" data-id="${p.id}" value="${p.low}" inputmode="numeric" style="max-width:56px;padding:4px"></label></div></td><td><label class="sw"><input type="checkbox" data-k="on" data-id="${p.id}" ${p.on?'checked':''}> ${_t("ఉంది")}</label></td></tr>`}
+function prow(p){return `<tr data-row="${p.id}" class="${p.on?'':'offr'}"><td><div class="pimg">${tile(p,CATS.find(c=>c[0]===p.c)||CATS[0])}</div><label class="s mini">${_t(p.img?"ఫోటో మార్చండి":"ఫోటో పెట్టండి")}<input type="file" accept="image/*" data-photo="${p.id}" hidden></label>${p.img?`<button class="s mini" data-nophoto="${p.id}">${_t("ఫోటో తీసేయండి")}</button>`:""}</td><td>${esc(p.n)} <span class="mute">${esc(uT(p.u))}</span><input data-k="en" data-id="${p.id}" value="${esc(p.en||"")}" placeholder="${_t("ఇంగ్లీష్ పేరు")}" style="margin-top:6px"><input data-k="grp" data-id="${p.id}" value="${esc(p.grp||"")}" placeholder="${_t("సైజు గ్రూప్ (ఉదా: బియ్యం)")}" title="${_t("ఒకే వస్తువు వేర్వేరు సైజులకు ఒకే గ్రూప్ పేరు పెట్టండి")}" style="margin-top:6px"><select data-k="c" data-id="${p.id}" style="margin-top:6px" aria-label="${_t("విభాగం")}">${CATS.slice(1).map(c=>`<option value="${c[0]}" ${c[0]===p.c?'selected':''}>${c[1]}</option>`).join('')}</select></td><td><input data-k="mrp" data-id="${p.id}" value="${p.mrp}" inputmode="numeric" style="max-width:100px"></td><td><input data-k="pr" data-id="${p.id}" value="${p.pr}" inputmode="numeric" style="max-width:100px"><label class="mute" style="display:block;margin-top:6px">${_t("కొన్న ధర")}<input data-k="cost" data-id="${p.id}" value="${p.cost||""}" inputmode="decimal" placeholder="₹" style="max-width:100px"></label>${p.cost?`<span class="mute">${_t("లాభం")} ${rs(p.pr-p.cost)}</span>`:""}</td><td><input data-k="offer" data-id="${p.id}" value="${esc(p.offer)}" placeholder="${_t("ఉదా: 2 కొంటే 1 ఉచితం")}"></td><td><div class="stk ${isLow(p)?'lowq':''}"><input data-q="set" data-id="${p.id}" value="${p.qty===null||p.qty===undefined?'':p.qty}" placeholder="${_t("లెక్క లేదు")}" inputmode="numeric" style="max-width:96px" aria-label="${_t("ఇప్పుడు ఉన్న స్టాక్")}"><input data-q="add" data-id="${p.id}" placeholder="${_t("+ జోడించు")}" inputmode="numeric" style="max-width:96px"><label class="mute">${_t("తక్కువ హెచ్చరిక")} <input data-q="low" data-id="${p.id}" value="${p.low}" inputmode="numeric" style="max-width:56px;padding:4px"></label></div></td><td><label class="sw"><input type="checkbox" data-k="on" data-id="${p.id}" ${p.on?'checked':''}> ${_t("ఉంది")}</label></td></tr>`}
 function renderPRows(){const tb=$('#ptb');if(!tb)return;const l=pVis(),order=CATS.map(c=>c[0]);l.sort((a,b)=>(order.indexOf(a.c)-order.indexOf(b.c))||(b.on-a.on));tb.innerHTML=l.map(prow).join('')||`<tr><td colspan="7" class="mute">${_t("ఏమీ దొరకలేదు.")}</td></tr>`;renderPRowsCount();setTimeout(loadImgs,0)}
 function xlsx(){if(window.XLSX)return Promise.resolve(window.XLSX);return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=()=>res(window.XLSX);s.onerror=()=>rej(new Error(_t('Excel లైబ్రరీ లోడ్ కాలేదు. ఇంటర్నెట్ చెక్ చేయండి.')));document.head.appendChild(s)})}
 function renderProds(){setTimeout(loadImgs,0);const others=aStores.filter(s=>s.id!==S.id);
@@ -967,7 +975,7 @@ $('#prods').addEventListener('change',run(async e=>{const t=e.target,k=t.dataset
   renderPRowsCount();toast(k==='add'?`+${v} · ${_t("ఇప్పుడు")} ${p.qty}`:_t('సేవ్ అయింది.'))}));
 function renderPRowsCount(){if(orders)renderOrders();const c=$('#pcnt');if(c)c.textContent=`${prods.length} ${_t("వస్తువులు")} · ${prods.filter(p=>p.on).length} ${_t("అమ్మకానికి")} · ${prods.filter(isLow).length} ${_t("తక్కువ స్టాక్")} · ${_t("చూపిస్తున్నవి")} ${pVis().length}`}
 $('#prods').addEventListener('change',run(async e=>{const t=e.target,k=t.dataset.k;if(!k)return;const p=prods.find(x=>x.id==t.dataset.id),old={...p};
-  if(k==='on'){p.on=t.checked;const tr=t.closest('tr');if(tr)tr.classList.toggle('offr',!p.on)}else if(k==='offer')p.offer=t.value.trim();else if(k==='en')p.en=t.value.trim();else if(k==='c')p.c=t.value;else{const v=+t.value;if(!(v>0)){t.value=p[k];return toast(_t('సరైన ధర ఇవ్వండి.'),1)}p[k]=v}
+  if(k==='on'){p.on=t.checked;const tr=t.closest('tr');if(tr)tr.classList.toggle('offr',!p.on)}else if(k==='offer')p.offer=t.value.trim();else if(k==='en')p.en=t.value.trim();else if(k==='grp')p.grp=t.value.trim();else if(k==='cost'){const v=t.value.trim()===''?0:+t.value;if(isNaN(v)||v<0){t.value=p.cost||'';return toast(_t('సరైన ధర ఇవ్వండి.'),1)}p.cost=v}else if(k==='c')p.c=t.value;else{const v=+t.value;if(!(v>0)){t.value=p[k];return toast(_t('సరైన ధర ఇవ్వండి.'),1)}p[k]=v}
   try{Object.assign(p,await api('aSaveProduct',{p},true));toast(_t('సేవ్ అయింది.'))}catch(x){Object.assign(p,old);renderProds();throw x}}));
 
 // స్టోర్ సెట్టింగ్స్ ఫారం
@@ -1048,11 +1056,218 @@ const STANDALONE=!!(window.navigator.standalone||(window.matchMedia&&matchMedia(
 const PLAT=NATIVE?(window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='ios'?'ios':'app'):STANDALONE?'pwa':'web';
 const platLbl=p=>p==='app'?_t('📱 Android యాప్'):p==='ios'?_t('🍎 iPhone యాప్'):p==='pwa'?_t('📲 హోమ్ స్క్రీన్ యాప్'):_t('🌐 వెబ్‌సైట్');
 function iosTip(){if(!IOS||NATIVE||STANDALONE||LS.get('iosTip'))return;const d=document.createElement('div');d.id='iosTip';d.innerHTML=`<span>${_t('📲 iPhone లో యాప్‌లా వాడాలంటే: Safari లో కింద Share ⬆️ బటన్ నొక్కి "Add to Home Screen" ఎంచుకోండి.')}</span><button type="button" aria-label="close">✕</button>`;d.querySelector('button').onclick=()=>{LS.set('iosTip',1);d.remove()};document.body.appendChild(d)}
-let pingT=null;function startPing(){if(pingT)return;const go=()=>{if(!document.hidden&&ses)api('ping',{m:ses.m,r:ses.role==='cust'?'cust':ses.role==='rider'?'rider':'admin',plat:PLAT,loc:ses.role==='cust'&&LIVE&&Date.now()-LIVE.t<300000?LIVE:null},true).catch(()=>{})};go();pingT=setInterval(go,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)go()})}
+let pingT=null;function startPing(){if(pingT)return;const go=()=>{if(!document.hidden&&ses)api('ping',{m:ses.m,r:ses.role==='cust'?'cust':ses.role==='rider'?'rider':'admin',plat:PLAT,loc:(ses.role==='cust'||ses.role==='rider')&&LIVE&&Date.now()-LIVE.t<300000?LIVE:null},true).catch(()=>{})};go();pingT=setInterval(go,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)go()})}
 (async()=>{try{iosTip()}catch(e){}API=await loadApi();if(!API){$('#setupMsg').classList.remove('hide');$('#lbtn').disabled=true;return}
   api('info',{},true).then(i=>{INFO=i;setAppName(i.appName)}).catch(()=>{});
   ses=LS.get('ses');if(ses)run(start)()})();
-}
+</script>
+
+<style id="v4">
+.qwrap{position:sticky;top:76px;z-index:12;display:flex;gap:8px;margin-bottom:10px}
+@media(max-width:480px){.qwrap{top:96px}}
+.qwrap #q{position:static;flex:1;margin:0}
+#micBtn{flex:none;width:50px;min-height:50px;border-radius:14px;background:var(--card);box-shadow:0 4px 14px rgba(16,24,40,.08);font-size:20px;padding:0;border:1.5px solid var(--line)}
+#micBtn.on{background:#d32f2f;color:#fff;border-color:#d32f2f;animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(211,47,47,.2)}}
+#again{margin-bottom:12px}#again h4{margin:4px 2px 8px;font-size:16px}
+#again .ilist{display:flex;overflow-x:auto;gap:10px;padding:2px 2px 8px;background:transparent;scroll-snap-type:x mandatory}
+#again .irow{flex:none;width:150px;scroll-snap-align:start}
+.bill{font-size:14px;display:grid;gap:6px}.bill table{box-shadow:none}.bill td,.bill th{padding:5px 6px}.bill .bt{font-size:18px;font-weight:900}
+.bill .bh{display:flex;justify-content:space-between;gap:10px;border-bottom:2px dashed var(--line);padding-bottom:8px}
+#printArea{display:none}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;color:#000;background:#fff;font:13px/1.45 "Noto Sans Telugu",Inter,sans-serif}#printArea table{width:100%;border-collapse:collapse}#printArea td,#printArea th{border-bottom:1px solid #ccc;padding:4px;text-align:left}.slip{font-size:16px}.slip .big{font-size:26px;font-weight:900}.slip input{width:18px;height:18px}}
+.stars{display:flex;gap:6px;justify-content:center}.stars button{font-size:34px;background:transparent;border:0;min-height:52px;padding:0 4px;filter:grayscale(1);opacity:.5}.stars button.on{filter:none;opacity:1}
+.offl{position:fixed;top:0;left:0;right:0;z-index:50;background:#b3261e;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:4px}
+</style>
+<script>
+// ===================== బ్యాచ్ 1: వాయిస్ సెర్చ్, మళ్ళీ కొనండి, బిల్లు, ప్యాకింగ్ స్లిప్, ఆఫ్‌లైన్ =====================
+// ---- 🎤 మాట్లాడి వెతకడం ----
+(function(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=$('#micBtn');if(!SR||!b)return;b.classList.remove('hide');let rec=null;
+  b.onclick=()=>{if(rec){rec.stop();return}rec=new SR();rec.lang=LANG==='en'?'en-IN':'te-IN';rec.interimResults=true;rec.maxAlternatives=1;b.classList.add('on');toast(_t('🎤 మాట్లాడండి… ఉదా: "టమాటా"'));
+    rec.onresult=e=>{const t=[...e.results].map(r=>r[0].transcript).join(' ').trim().replace(/[.,!?।]+$/,'');$('#q').value=t;renderGrid()};
+    rec.onerror=e=>{if(e.error==='not-allowed')toast(_t('మైక్ అనుమతి ఇవ్వలేదు. బ్రౌజర్ సెట్టింగ్స్‌లో మైక్ అనుమతి ఇవ్వండి.'),1)};
+    rec.onend=()=>{b.classList.remove('on');rec=null};try{rec.start()}catch(x){b.classList.remove('on');rec=null}}})();
+
+// ---- 🔁 మళ్ళీ కొనండి (ఈ స్టోర్‌లో ఎక్కువసార్లు కొన్నవి) ----
+let againIds=[];
+async function loadAgain(){againIds=[];try{const l=await api('myOrders',{m:ses.m},true);myOrders=l;const cnt={};l.filter(o=>o.sid===S.id&&o.st!=='cx').forEach(o=>o.items.forEach(i=>cnt[i.id]=(cnt[i.id]||0)+1));
+  againIds=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).filter(id=>{const p=P(id);return p&&p.on&&!sold(p)}).slice(0,10)}catch(e){}renderAgain()}
+function renderAgain(){const el=$('#again');if(!el)return;if(!againIds.length||$('#q').value.trim()){el.innerHTML='';return}const subc=csv(S.subCats),pre=csv(S.preCats);
+  el.innerHTML=`<h4>🔁 ${_t("మీరు తరచుగా కొనేవి")}</h4><div class="ilist">${againIds.map(id=>itemRow(P(id),subc,pre)).join('')}</div>`;loadImgs()}
+{const _rg=renderGrid;renderGrid=function(){_rg();renderAgain()}}
+{const _os=openStore;openStore=async function(id){await _os(id);loadAgain()}}
+
+// ---- 🧾 బిల్లు / 🖨️ ప్యాకింగ్ స్లిప్ ----
+const findOrder=id=>(typeof orders!=='undefined'&&orders.find(o=>o.id==id))||myOrders.find(o=>o.id==id)||(RD&&RD.orders||[]).find(o=>o.id==id);
+const storeOf=o=>stores.find(s=>s.id===o.sid)||aStores.find(s=>s.id===o.sid)||S||{};
+function billHTML(o){const st=storeOf(o),appN=$('#appNm').textContent;
+  return `<div class="bill"><div class="bh"><div><div class="bt">${esc(appN)}</div><div>${esc(st.name||'')}</div><div class="mute">${esc(st.addr||'')}${st.phone?' · ☎ '+esc(st.phone):''}</div></div><div style="text-align:right"><b>${_t("బిల్లు")} #${o.id}</b><div class="mute">${when(o.t)}</div></div></div>
+  <div><b>${esc(o.name||'')}</b> · ${esc(o.m)}<br><span class="mute">${o.village?esc(o.village)+' · ':''}${esc(o.addr||'')}</span></div>
+  <table><thead><tr><th>${_t("వస్తువు")}</th><th>${_t("ధర")}</th><th>${_t("సంఖ్య")}</th><th style="text-align:right">${_t("మొత్తం")}</th></tr></thead><tbody>${o.items.map(i=>`<tr><td>${esc(iN(i))} <span class="mute">${esc(uT(i.u||''))}</span></td><td>${rs(i.pr)}</td><td>${i.q}</td><td style="text-align:right">${rs(i.pr*i.q)}</td></tr>`).join('')}</tbody></table>
+  <div class="row"><span>${_t("సరుకుల మొత్తం")}</span><span>${rs(o.sub)}</span></div>${o.disc?`<div class="row save"><span>${_t("తగ్గింపు")}</span><span>− ${rs(o.disc)}</span></div>`:''}${o.cdisc?`<div class="row save"><span>${_t("కూపన్ / పాయింట్లు")}</span><span>− ${rs(o.cdisc)}</span></div>`:''}
+  <div class="row"><span>${_t("డెలివరీ ఛార్జ్")}</span><span>${o.fee?rs(o.fee):_t('ఉచితం')}</span></div><div class="row bt"><span>${_t("మొత్తం")}</span><span>${rs(o.tot)}</span></div>
+  <div class="mute">${PM[o.pm]||esc(o.pm)}${o.paid?' · '+_t('చెల్లించారు'):''} · ${(STAT[o.st]||STAT.new)[0]}</div><div class="mute" style="text-align:center">🙏 ${_t("ధన్యవాదాలు! మళ్ళీ రండి.")}</div></div>`}
+function billText(o){const st=storeOf(o);return `🧾 ${$('#appNm').textContent} — ${st.name||''}\n${_t("బిల్లు")} #${o.id} · ${when(o.t)}\n`+o.items.map(i=>`• ${iN(i)} × ${i.q} = ${rs(i.pr*i.q)}`).join('\n')+`\n${_t("డెలివరీ ఛార్జ్")}: ${o.fee?rs(o.fee):_t('ఉచితం')}${o.disc?`\n${_t("తగ్గింపు")}: −${rs(o.disc)}`:''}${o.cdisc?`\n${_t("కూపన్ / పాయింట్లు")}: −${rs(o.cdisc)}`:''}\n*${_t("మొత్తం")}: ${rs(o.tot)}* (${PM[o.pm]||o.pm})`}
+function doPrint(html){$('#printArea').innerHTML=html;setTimeout(()=>window.print(),50)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bill]'),sl=e.target.closest('[data-slip]'),x=e.target.closest('[data-billx]');
+  if(x||e.target.id==='billD'){$('#billD').classList.add('hide');return}
+  if(b){const o=findOrder(b.dataset.bill);if(!o)return;$('#billC').innerHTML=billHTML(o)+`<div class="btns"><button class="p" data-bprint="${o.id}">🖨️ ${_t("ప్రింట్ / PDF")}</button><a class="call" style="background:#25d366" target="_blank" rel="noopener" href="https://wa.me/${ses&&ses.role==='cust'?'':'91'+esc(o.m)}?text=${encodeURIComponent(billText(o))}">WhatsApp</a><button class="s" data-billx>${_t("మూసివేయి")}</button></div><p class="mute" style="margin:0">${_t("PDF కావాలంటే ప్రింట్ నొక్కి \"Save as PDF\" ఎంచుకోండి.")}</p>`;$('#billD').classList.remove('hide');return}
+  const bp=e.target.closest('[data-bprint]');if(bp){const o=findOrder(bp.dataset.bprint);if(o)doPrint(billHTML(o));return}
+  if(sl){const o=findOrder(sl.dataset.slip);if(!o)return;doPrint(`<div class="slip"><div class="big">#${o.id} · ${esc(o.name||'')}</div><div>☎ ${esc(o.m)} · ${o.dday?dayLbl(o.dday):''}${o.slot?' · '+esc(sT(o.slot)):''}</div><div>${o.village?esc(o.village)+' · ':''}${esc(o.addr||'')}</div><hr><table>${o.items.map(i=>`<tr><td><input type="checkbox"></td><td><b>${esc(iN(i))}</b> ${esc(uT(i.u||''))}</td><td class="big">× ${i.q}</td></tr>`).join('')}</table><hr><div class="big">${rs(o.tot)} · ${PM[o.pm]||esc(o.pm)}${o.paid?' ✓':''}</div>${o.note?`<div>${_t("గమనిక:")} ${esc(o.note)}</div>`:''}</div>`)}});
+
+// ---- 📶 ఆఫ్‌లైన్: స్టోర్లు, వస్తువులు చివరిసారి వచ్చినవి గుర్తుంచుకుని నెట్ లేకపోయినా చూపిస్తాం ----
+{const _api=api;api=async function(a,d={},quiet){const ck=a==='stores'?'off.stores':a==='products'?'off.prods.'+d.sid:a==='info'?'off.info':null;
+  try{const r=await _api(a,d,quiet);if(ck)LS.set(ck,r);offBar(false);return r}catch(e){if(ck&&!navigator.onLine||ck&&/ఇంటర్నెట్/.test(e.message)){const c=LS.get(ck);if(c){offBar(true);return c}}throw e}}}
+function offBar(on){let b=$('#offl');if(on&&!b){b=document.createElement('div');b.id='offl';b.className='offl';b.textContent=_t('📶 ఇంటర్నెట్ లేదు — చివరిసారి చూసిన సమాచారం చూపిస్తున్నాము. ఆర్డర్ చేయాలంటే నెట్ కావాలి.');document.body.appendChild(b)}else if(!on&&b)b.remove()}
+window.addEventListener('online',()=>offBar(false));
+if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+<style id="v5">
+.sz{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.sz button{min-height:34px;padding:2px 10px;border-radius:10px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);font-size:12.5px;display:grid;line-height:1.15}.sz button small{font-weight:600;color:var(--mute)}.sz button.on{border-color:var(--g);background:light-dark(#eaf7ec,#12301b);color:var(--gd)}
+.rwd{display:grid;gap:8px;background:light-dark(#fffbea,#26230f);border-radius:14px;padding:12px}
+.upib{display:grid;gap:8px;background:light-dark(#eef4ff,#111b2e);border-radius:14px;padding:12px;margin:8px 0}.upigo{display:flex;justify-content:center;align-items:center;min-height:50px;border-radius:12px;text-decoration:none;font-weight:800;background:linear-gradient(135deg,#5f259f,#7b3fe4)!important}
+.trk{display:grid;gap:6px;background:light-dark(#f3edff,#1d1630);border-radius:14px;padding:12px;margin-top:6px}.trk .eta{font-weight:800;color:#6a1b9a;font-size:17px}.tmap{height:180px;border-radius:12px;overflow:hidden;z-index:0}
+.ptsc{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:linear-gradient(135deg,light-dark(#fff8dc,#2a2510),light-dark(#fff,#161f1b));border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:var(--sh)}.ptsc b{font-size:20px}
+.uclm{background:light-dark(#f3edff,#1d1630);border-left:4px solid #6a1b9a;border-radius:8px;padding:6px 10px;font-weight:600}
+.bars{display:flex;align-items:flex-end;gap:3px;height:180px;padding-top:10px;overflow-x:auto}.bar1{flex:1;min-width:14px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}.bar1 i{display:block;width:100%;background:linear-gradient(180deg,#18a43a,#0c831f);border-radius:6px 6px 0 0}.bar1 span{font-size:10px;color:var(--mute)}
+.hb{display:grid;grid-template-columns:110px 1fr auto;gap:8px;align-items:center;margin:4px 0;font-size:13.5px}.hb i{display:block;height:10px;border-radius:9px;background:var(--g)}
+</style>
+<script>
+// ===================== బ్యాచ్ 2–5: UPI, రేటింగ్, సైజులు, కూపన్/పాయింట్లు/రెఫరల్, రిపోర్టులు, కొనుగోళ్లు, నగదు, లైవ్ ట్రాకింగ్, నోటిఫికేషన్లు =====================
+// ---- 📦 ఒకే వస్తువు వేర్వేరు సైజులు (grp) ----
+let szSel=LS.get('szSel')||{};
+const grpMates=p=>p&&p.grp?prods.filter(x=>x.grp===p.grp&&x.on&&!sold(x)).sort((a,b)=>a.pr-b.pr):[];
+function grpShow(p){if(!p.grp)return true;const g=grpMates(p);if(g.length<2)return true;const sel=g.find(x=>x.id===szSel[p.grp])||g[0];return sel.id===p.id}
+function szChips(p){const g=grpMates(p);if(g.length<2)return '';return `<div class="sz">${g.map(x=>`<button type="button" data-sz="${x.id}" class="${x.id===p.id?'on':''}">${esc(uT(x.u))}<small>${rs(x.pr)}</small></button>`).join('')}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sz]');if(!b)return;const p=P(b.dataset.sz);if(!p)return;szSel[p.grp]=p.id;LS.set('szSel',szSel);renderGrid()});
+
+// ---- 🎁 కూపన్ + ⭐ పాయింట్లు + 🤝 రెఫరల్ (కార్ట్‌లో) ----
+let CPN={},usePts=false;
+function xDisc(goods){let d=0;if(CPN.code)d+=CPN.disc||0;if(usePts){const pts=(ses&&ses.cust&&ses.cust.pts)||0;d+=Math.min(pts,Math.floor(Math.max(0,goods-d)*0.5))}return Math.min(goods,d)}
+function rewardsBox(goods){const pts=(ses.cust&&ses.cust.pts)||0,cd=CPN.code?(CPN.disc||0):0,pu=usePts?Math.min(pts,Math.floor(Math.max(0,goods-cd)*0.5)):0,first=!myOrders.length&&!(ses.cust&&ses.cust.refBy);
+  return `<div class="rwd"><b>🎁 ${_t("కూపన్ / పాయింట్లు")}</b>
+   <div class="row" style="flex-wrap:nowrap"><input id="cCode" placeholder="${_t("కూపన్ కోడ్")}" value="${esc(CPN.code||'')}" style="text-transform:uppercase"><button class="s" id="cApply" style="flex:none">${CPN.code?_t('తీసేయండి'):_t('వాడండి')}</button></div>
+   ${CPN.code?`<div class="row save"><span>🎁 ${esc(CPN.code)}${CPN.note?' · '+esc(CPN.note):''}</span><span>− ${rs(cd)}</span></div>`:''}
+   ${pts>0?`<label class="sw"><input type="checkbox" id="cPts" ${usePts?'checked':''}> ⭐ ${_t("నా పాయింట్లు వాడండి")} (${pts} ${_t("పాయింట్లు = ₹")}${pts})</label>${pu?`<div class="row save"><span>⭐ ${_t("పాయింట్లు")}</span><span>− ${rs(pu)}</span></div>`:''}`:`<span class="mute">⭐ ${_t("ప్రతి ₹100 కొనుగోలుకి")} ${(ses.cust&&ses.cust.ptsPer100)||1} ${_t("పాయింట్ — డెలివరీ అయ్యాక జమ అవుతాయి.")}</span>`}
+   ${first?`<label>🤝 ${_t("మిమ్మల్ని పరిచయం చేసినవాళ్ల మొబైల్ (ఉంటే)")}<input id="cRef" inputmode="numeric" maxlength="10" placeholder="${_t("ఐచ్ఛికం")}"></label>`:''}</div>`}
+document.addEventListener('click',e=>{if(e.target.id!=='cApply')return;run(async()=>{if(CPN.code){CPN={};renderCart();return}const code=$('#cCode').value.trim().toUpperCase();if(!code)return;
+  const goods=sub()-disc(sub());const r=await api('couponCheck',{m:ses.m,sid:S.id,code,amt:goods});CPN=r;renderCart();toast(`🎁 ${rs(r.disc)} ${_t("తగ్గింపు వచ్చింది!")}`)})()});
+document.addEventListener('change',e=>{if(e.target.id==='cPts'){usePts=e.target.checked;renderCart()}});
+
+// ---- 💳 UPI: మొత్తం ముందే నిండి PhonePe/GPay తెరుచుకుంటుంది ----
+function upiLink(o,st){return `upi://pay?pa=${encodeURIComponent(st.upiId)}&pn=${encodeURIComponent(st.name||'Store')}&am=${(+o.tot).toFixed(2)}&cu=INR&tn=${encodeURIComponent('Order '+o.id)}`}
+function upiBox(o,st){if(!st||!st.upiId)return '';return `<div class="upib"><b>💳 ${_t("ఇప్పుడే UPI తో చెల్లించండి")} — ${rs(o.tot)}</b>
+  <a class="o upigo" href="${upiLink(o,st)}">📲 ${_t("UPI యాప్‌లో చెల్లించండి")}</a>
+  <span class="mute">${_t("UPI ID:")} <b>${esc(st.upiId)}</b> · ${_t("కంప్యూటర్‌లో అయితే ఈ ID కి ఫోన్‌లో చెల్లించండి.")}</span>
+  <div class="row" style="flex-wrap:nowrap"><input id="utr${o.id}" placeholder="${_t("UTR / రిఫరెన్స్ నంబర్ (ఐచ్ఛికం)")}"><button class="s" data-upidone="${o.id}" style="flex:none">✅ ${_t("చెల్లించాను")}</button></div></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-upidone]');if(!b)return;run(async()=>{const id=+b.dataset.upidone,i=$('#utr'+id);await api('upiPaid',{m:ses.m,id,utr:i?i.value.trim():''});toast(_t('ధన్యవాదాలు! స్టోర్ వాళ్లు చెల్లింపు చూసుకుని ధృవీకరిస్తారు.'));b.disabled=true;b.textContent=_t('⏳ ధృవీకరణ కోసం')})()});
+
+// ---- ⭐ రేటింగ్ ----
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rate]');if(!b)return;const id=+b.dataset.rate;let st=0;
+  $('#billC').innerHTML=`<h3>⭐ ${_t("మీ ఆర్డర్ ఎలా ఉంది?")} #${id}</h3><div class="stars">${[1,2,3,4,5].map(n=>`<button type="button" data-st="${n}" aria-label="${n}">⭐</button>`).join('')}</div><textarea id="rNote" rows="2" placeholder="${_t("ఏమైనా చెప్పాలనుకుంటున్నారా? (ఐచ్ఛికం)")}"></textarea><div class="btns"><button class="p" id="rGo">${_t("పంపండి")}</button><button class="s" data-billx>${_t("మూసివేయి")}</button></div>`;
+  $('#billD').classList.remove('hide');$$('#billC [data-st]').forEach(x=>x.onclick=()=>{st=+x.dataset.st;$$('#billC [data-st]').forEach(y=>y.classList.toggle('on',+y.dataset.st<=st))});
+  $('#rGo').onclick=run(async()=>{if(!st)return toast(_t('నక్షత్రాలు ఎంచుకోండి.'),1);await api('rate',{m:ses.m,id,stars:st,note:$('#rNote').value.trim()});$('#billD').classList.add('hide');toast(_t('ధన్యవాదాలు! 🙏'));$$('[data-t]')[1].click()})});
+
+// ---- 🛵 లైవ్ ట్రాకింగ్ + ⭐ పాయింట్లు కార్డ్ (నా ఆర్డర్లు) ----
+let trackMaps=[],trackT=null;
+function trackCard(o){if(o.st!=='way')return '';const home=o.loc,r=o.rloc,fresh=r&&Date.now()-r.t<10*60000;let eta='';
+  if(fresh&&home){const d=km(r,home),min=Math.max(2,Math.round(d/15*60));eta=`${kmT(d)} ${_t("దూరం · సుమారు")} ${min} ${_t("నిమిషాల్లో")}`}
+  return `<div class="trk"><b>🛵 ${esc(o.rname||_t('డెలివరీ బాయ్'))} ${_t("మీ ఆర్డర్‌తో దారిలో ఉన్నారు")}</b>${eta?`<span class="eta">${eta}</span>`:''}${fresh?`<div class="tmap" id="tm${o.id}" data-r="${r.lat},${r.lng}" data-h="${home?home.lat+','+home.lng:''}"></div><a href="${gmap(r)}" target="_blank" rel="noopener">📍 ${_t("మ్యాప్‌లో చూడండి")}</a> <span class="mute">${_t("చివరి అప్‌డేట్:")} ${when(r.t)}</span>`:`<span class="mute">${_t("డెలివరీ బాయ్ లొకేషన్ ఇంకా రాలేదు.")}</span>`}</div>`}
+async function drawTrack(){trackMaps.forEach(m=>{try{m.remove()}catch(e){}});trackMaps=[];const els=$$('.tmap');if(!els.length)return;try{const L=await leaflet();els.forEach(el=>{const r=el.dataset.r.split(',').map(Number),h=el.dataset.h?el.dataset.h.split(',').map(Number):null;
+  const m=L.map(el,{zoomControl:false,attributionControl:false});L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(m);L.marker(r,{icon:L.divIcon({className:'',html:'<div class="mk st0">🛵</div>',iconSize:[34,34],iconAnchor:[17,17]})}).addTo(m);
+  if(h){L.marker(h,{icon:L.divIcon({className:'',html:'<div class="mk">🏠</div>',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(m);m.fitBounds([r,h],{padding:[30,30],maxZoom:16})}else m.setView(r,15);trackMaps.push(m)})}catch(e){}}
+function ptsCard(){const c=ses.cust||{},pts=c.pts||0,bonus=c.refBonus||20,txt=`${$('#appNm').textContent} ${_t("యాప్‌లో ఇంటికే సరుకులు! మొదటి ఆర్డర్‌లో పరిచయం చేసినవాళ్ల నంబర్ దగ్గర నా నంబర్")} ${ses.m} ${_t("పెట్టండి — మన ఇద్దరికీ")} ${bonus} ${_t("పాయింట్లు (₹")}${bonus}) ${_t("వస్తాయి.")} ${location.origin+location.pathname}`;
+  return `<div class="ptsc"><div><b>⭐ ${pts} ${_t("పాయింట్లు")}</b><span class="mute"> = ₹${pts} · ${_t("ప్రతి ₹100 కి")} ${c.ptsPer100||1} ${_t("పాయింట్")}</span></div><a class="call" style="background:#25d366" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">🤝 ${_t("స్నేహితులను పిలవండి")} +${bonus}</a></div>`}
+{const tabBtn=$$('[data-t]')[1];if(tabBtn)tabBtn.addEventListener('click',()=>setTimeout(afterMy,0))}
+async function afterMy(){try{const r=await api('myPts',{m:ses.m},true);Object.assign(ses.cust,r);LS.set('ses',ses)}catch(e){}
+  const my=$('#my');if(!my||my.classList.contains('hide'))return;const wait=()=>new Promise(r=>{const t0=Date.now();const k=setInterval(()=>{if(!/లోడ్ అవుతోంది/.test(my.textContent)||Date.now()-t0>15000){clearInterval(k);r()}},200)});await wait();
+  if(!$('#my .ptsc'))my.insertAdjacentHTML('afterbegin',ptsCard());
+  myOrders.forEach(o=>{const card=$(`#my [data-bill="${o.id}"]`)?.closest('.ord');if(!card)return;
+    if(o.st==='way'&&!card.querySelector('.trk'))card.insertAdjacentHTML('beforeend',trackCard(o));
+    if(o.pm==='UPI'&&!o.paid&&o.st!=='cx'&&!card.querySelector('.upib')){const st=storeOf(o);card.insertAdjacentHTML('beforeend',o.uclaim?`<span class="mute">⏳ ${_t("మీరు UPI చెల్లించారు — స్టోర్ ధృవీకరణ కోసం")}</span>`:upiBox(o,st))}});
+  drawTrack();clearTimeout(trackT);if(myOrders.some(o=>o.st==='way'))trackT=setTimeout(()=>{if(!$('#my').classList.contains('hide'))$$('[data-t]')[1].click()},30000)}
+
+// ---- అడ్మిన్ ఆర్డర్ కార్డ్: UPI క్లెయిమ్ ----
+{const _ro=renderOrders;renderOrders=function(){_ro();orders.forEach(o=>{if(!o.uclaim||o.paid)return;const c=$(`#orders [data-slip="${o.id}"]`)?.closest('.ord');if(c&&!c.querySelector('.uclm'))c.insertAdjacentHTML('beforeend',`<div class="uclm">💳 ${_t("కస్టమర్ UPI చెల్లించానని చెప్పారు")}${o.utr?' · UTR '+esc(o.utr):''} — ${_t("మీ UPI యాప్‌లో చూసి \"డబ్బు అందింది\" నొక్కండి.")}</div>`)})}}
+
+// ---- 🔔 నోటిఫికేషన్లు (యాప్ తెరిచి ఉన్నప్పుడు) ----
+const STMSG={ok:'✅ ధృవీకరించారు',prep:'🧺 సిద్ధం చేస్తున్నారు',ready:'📦 పికప్‌కి సిద్ధం',way:'🛵 డెలివరీకి బయలుదేరింది',done:'🎉 డెలివరీ అయింది',cx:'❌ రద్దు అయింది'};
+function rememberSt(l){const m=LS.get('ost')||{};l.forEach(o=>m[o.id]=o.st);LS.set('ost',m)}
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.08;o.start();setTimeout(()=>{o.frequency.value=1175},150);setTimeout(()=>{o.stop();a.close()},320)}catch(e){}}
+async function notify(title,body){toast(title+(body?' — '+body:''));beep();try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}
+  try{if(window.Notification&&Notification.permission==='granted'&&document.hidden){const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)r.showNotification(title,{body,icon:'icon-192.png',badge:'icon-192.png',tag:'gm'});else new Notification(title,{body,icon:'icon-192.png'})}}catch(e){}}
+function askNotif(){try{if(window.Notification&&Notification.permission==='default'&&!LS.get('nAsked')){LS.set('nAsked',1);setTimeout(()=>Notification.requestPermission().catch(()=>{}),1200)}}catch(e){}}
+setInterval(async()=>{if(!ses||document.hidden&&!(window.Notification&&Notification.permission==='granted'))return;
+  try{if(ses.role==='cust'){const l=await api('myOrders',{m:ses.m},true),old=LS.get('ost')||{};l.forEach(o=>{if(old[o.id]&&old[o.id]!==o.st&&STMSG[o.st])notify(`${_t("ఆర్డర్")} #${o.id}: ${_t(STMSG[o.st])}`,o.st==='way'&&o.rname?o.rname:'')});rememberSt(l);myOrders=l}
+    else if(ses.role==='rider'){const r=await api('rOrders',{},true),old=LS.get('rost')||[],ids=(r.orders||[]).filter(o=>o.rider&&['ready','way'].includes(o.st)).map(o=>o.id),nw=ids.filter(i=>!old.includes(i));if(old.length&&nw.length)notify(`🛵 ${nw.length} ${_t("కొత్త డెలివరీ ఆర్డర్")}`,'#'+nw.join(', #'));LS.set('rost',ids)}}catch(e){}},60000);
+{const _lo=loadOrders;loadOrders=async function(quiet){const ids=new Set(orders.filter(o=>o.st==='new').map(o=>o.id));await _lo(quiet);if(quiet){const nw=orders.filter(o=>o.st==='new'&&!ids.has(o.id));if(nw.length&&ids.size+nw.length>0)notify(`🛒 ${nw.length} ${_t("కొత్త ఆర్డర్ వచ్చింది!")}`,nw.map(o=>'#'+o.id+' '+o.name).join(', '))}}}
+if(ses&&ses.role!=='cust')setTimeout(askNotif,3000);
+
+// =============== అడ్మిన్: 📊 రిపోర్టులు ===============
+let repR=30,repD=null;
+async function renderRep(){const to=addD(0),from=addD(-(repR-1));repD=await api('aReport',{sid:S.id,from,to});const d=repD,mx=Math.max(1,...d.days.map(x=>x.sales));
+  const k=(l,v,c='')=>`<div class="${c}">${l}<b>${v}</b></div>`;
+  $('#rep').innerHTML=`<div class="cats" style="margin-bottom:10px">${[[1,_t('ఈరోజు')],[7,_t('7 రోజులు')],[30,_t('30 రోజులు')],[90,_t('90 రోజులు')]].map(x=>`<button data-rr="${x[0]}" class="${repR===x[0]?'on':''}">${x[1]}</button>`).join('')}<button class="s" id="repCsv">⬇️ ${_t("Excel (CSV)")}</button></div>
+  <div class="stats rstats">${k(_t('అమ్మకం'),rs(d.sales))}${k(_t('ఆర్డర్లు'),d.orders)}${k(_t('సగటు ఆర్డర్'),rs(d.avg))}${k(_t('లాభం (అంచనా)'),rs(d.profit),d.profit<0?'warn':'')}${k(_t('కస్టమర్లు'),d.customers)}${k(_t('మళ్ళీ కొన్నవాళ్లు'),d.repeat)}${k(_t('రేటింగ్'),d.ratings?('⭐ '+d.rating+' ('+d.ratings+')'):'—')}</div>
+  ${d.noCost?`<p class="note">💡 ${_t("కొన్ని వస్తువులకు \"కొన్న ధర\" లేదు — ప్రొడక్ట్స్ ట్యాబ్‌లో పెడితే లాభం ఖచ్చితంగా వస్తుంది.")}</p>`:''}
+  <div class="card" style="margin:12px 0"><h3>📈 ${_t("రోజువారీ అమ్మకం")}</h3><div class="bars">${d.days.map(x=>`<div class="bar1" title="${x.day}: ${rs(x.sales)} · ${x.orders}"><i style="height:${Math.max(2,x.sales/mx*100)}%"></i><span>${x.day.slice(8)}</span></div>`).join('')||`<p class="mute">${_t("ఈ రోజుల్లో అమ్మకాలు లేవు.")}</p>`}</div></div>
+  <div class="f2"><div class="card"><h3>🏆 ${_t("ఎక్కువ అమ్ముడైనవి")}</h3><table><thead><tr><th>${_t("వస్తువు")}</th><th>${_t("సంఖ్య")}</th><th>${_t("అమ్మకం")}</th><th>${_t("లాభం")}</th></tr></thead><tbody>${d.top.map(i=>`<tr><td>${esc(iN(i))}</td><td>${i.q}</td><td>${rs(i.amt)}</td><td>${i.profit?rs(i.profit):'—'}</td></tr>`).join('')}</tbody></table></div>
+  <div class="card"><h3>💰 ${_t("చెల్లింపు విధానం")}</h3>${Object.keys(d.pm).map(k=>`<div class="row"><span>${PM[k]||esc(k)}</span><b>${rs(d.pm[k])}</b></div>`).join('')||'—'}
+   <h3 style="margin-top:14px">🗂️ ${_t("విభాగాల వారీగా")}</h3>${d.cats.map(c=>`<div class="hb"><span>${catName(c.c)}</span><i style="width:${Math.max(3,c.amt/(d.cats[0].amt||1)*100)}%"></i><b>${rs(c.amt)}</b></div>`).join('')}</div></div>
+  ${d.reviews.length?`<div class="card" style="margin-top:12px"><h3>💬 ${_t("కస్టమర్ల అభిప్రాయాలు")}</h3>${d.reviews.map(r=>`<div class="row" style="border-bottom:1px solid var(--line);padding:6px 0"><span><b>#${r.id} ${esc(r.name)}</b> ${'⭐'.repeat(r.rate)}${r.note?'<br><span class="mute">'+esc(r.note)+'</span>':''}</span></div>`).join('')}</div>`:''}`;
+  $$('[data-rr]').forEach(b=>b.onclick=run(async()=>{repR=+b.dataset.rr;await renderRep()}));
+  $('#repCsv').onclick=()=>{const rows=[['Date','Orders','Sales','Profit'],...d.days.map(x=>[x.day,x.orders,x.sales,x.profit]),[],['Item','Qty','Sales','Profit'],...d.top.map(i=>[i.n,i.q,i.amt,i.profit])];
+    const csv='﻿'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`report-${S.name}-${from}-${to}.csv`;a.click()}}
+
+// =============== అడ్మిన్: 🎁 కూపన్లు & పాయింట్లు ===============
+async function renderPromo(){const l=await api('aCoupons',{sid:S.id});let ps=null;if(ses.role==='super'){try{ps=await api('aPtsSet',{},true)}catch(e){}}
+  $('#promo').innerHTML=`<div class="card" style="margin-bottom:12px"><h3>🎁 ${_t("కొత్త కూపన్")}</h3><div class="f2" style="margin-top:8px">
+   <label>${_t("కోడ్")}<input id="cpC" placeholder="DIWALI50" style="text-transform:uppercase"></label>
+   <label>${_t("రకం")}<select id="cpT"><option value="pct">% ${_t("తగ్గింపు")}</option><option value="flat">₹ ${_t("తగ్గింపు")}</option></select></label>
+   <label>${_t("విలువ")}<input id="cpV" inputmode="numeric" placeholder="10"></label><label>${_t("కనీస కొనుగోలు ₹")}<input id="cpM" inputmode="numeric" placeholder="0"></label>
+   <label>${_t("మొత్తం ఎన్నిసార్లు (0 = అపరిమితం)")}<input id="cpX" inputmode="numeric" placeholder="0"></label><label>${_t("ఒక్కొక్కరు ఎన్నిసార్లు")}<input id="cpU" inputmode="numeric" value="1"></label>
+   <label>${_t("చివరి తేదీ")}<input id="cpD" type="date"></label><label>${_t("వివరణ")}<input id="cpN" placeholder="${_t("ఉదా: పండుగ ఆఫర్")}"></label>
+   ${ses.role==='super'?`<label class="sw" style="align-self:end"><input type="checkbox" id="cpAll"> ${_t("అన్ని స్టోర్లకు")}</label>`:''}</div><div class="btns" style="margin-top:10px"><button class="p" id="cpGo">${_t("సేవ్ చేయండి")}</button></div></div>
+  <div class="card" style="margin-bottom:12px"><h3>${_t("కూపన్లు")}</h3><table><thead><tr><th>${_t("కోడ్")}</th><th>${_t("తగ్గింపు")}</th><th>${_t("కనీసం")}</th><th>${_t("వాడినవి")}</th><th>${_t("గడువు")}</th><th></th></tr></thead><tbody>${l.map(c=>`<tr class="${c.on?'':'offr'}"><td><b>${esc(c.code)}</b>${c.sid?'':` <span class="st">${_t("అన్ని స్టోర్లు")}</span>`}<br><span class="mute">${esc(c.note)}</span></td><td>${c.type==='flat'?rs(c.val):c.val+'%'}</td><td>${rs(c.min)}</td><td>${c.used}${c.max?' / '+c.max:''}</td><td>${c.till||'—'}</td><td><label class="sw"><input type="checkbox" data-cpon="${esc(c.code)}" ${c.on?'checked':''}> ${_t("ఆన్")}</label> <button class="s mini" data-cpwa="${esc(c.code)}">WhatsApp</button></td></tr>`).join('')||`<tr><td colspan="6" class="mute">${_t("ఇంకా కూపన్లు లేవు.")}</td></tr>`}</tbody></table></div>
+  ${ps?`<div class="card"><h3>⭐ ${_t("పాయింట్లు & రెఫరల్ (అన్ని స్టోర్లు)")}</h3><p class="mute">${_t("1 పాయింట్ = ₹1. ఆర్డర్ డెలివరీ అయ్యాక పాయింట్లు జమ అవుతాయి. ఒక ఆర్డర్‌లో సగం వరకు పాయింట్లతో చెల్లించవచ్చు.")}</p><div class="f2"><label>${_t("₹100 కొనుగోలుకి పాయింట్లు")}<input id="psP" inputmode="decimal" value="${ps.per}"></label><label>${_t("రెఫరల్ బోనస్ (ఇద్దరికీ)")}<input id="psR" inputmode="numeric" value="${ps.ref}"></label></div><div class="btns" style="margin-top:10px"><button class="p" id="psGo">${_t("సేవ్ చేయండి")}</button></div></div>`:''}`;
+  const all=l;$('#cpGo').onclick=run(async()=>{await api('aCouponSave',{c:{code:$('#cpC').value,type:$('#cpT').value,val:+$('#cpV').value,min:+$('#cpM').value||0,max:+$('#cpX').value||0,perUser:+$('#cpU').value||1,till:$('#cpD').value,note:$('#cpN').value.trim(),sid:$('#cpAll')&&$('#cpAll').checked?0:S.id,on:true}});toast(_t('కూపన్ సేవ్ అయింది.'));await renderPromo()});
+  $$('[data-cpon]').forEach(i=>i.onchange=run(async()=>{const c=all.find(x=>x.code===i.dataset.cpon);await api('aCouponSave',{c:Object.assign({},c,{on:i.checked})},true);toast(_t('సేవ్ అయింది.'))}));
+  $$('[data-cpwa]').forEach(b=>b.onclick=()=>{const c=all.find(x=>x.code===b.dataset.cpwa);const t=`🎁 ${$('#appNm').textContent} ${_t("ఆఫర్:")} ${c.type==='flat'?rs(c.val):c.val+'%'} ${_t("తగ్గింపు")}${c.min?` (${_t("కనీసం")} ${rs(c.min)})`:''}! ${_t("కూపన్ కోడ్:")} *${c.code}*${c.till?` · ${_t("గడువు")} ${c.till}`:''}\n${location.origin+location.pathname}`;window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')});
+  const pg=$('#psGo');if(pg)pg.onclick=run(async()=>{await api('aPtsSet',{set:true,per:+$('#psP').value,ref:+$('#psR').value});toast(_t('సేవ్ అయింది.'))})}
+
+// =============== అడ్మిన్: 🚚 కొనుగోళ్లు (సప్లయర్ల నుంచి) ===============
+let purRows=[];
+async function renderPur(){const [sup,hist]=await Promise.all([api('aSuppliers',{sid:S.id}),api('aPurchases',{sid:S.id},true)]);const low=prods.filter(p=>p.on&&isLow(p));
+  $('#pur').innerHTML=`<div class="card" style="margin-bottom:12px"><h3>🧾 ${_t("కొత్త కొనుగోలు (స్టాక్ వచ్చింది)")}</h3>
+   <div class="f2" style="margin-top:8px"><label>${_t("సప్లయర్")}<select id="puS"><option value="">—</option>${sup.map(x=>`<option value="${esc(x.name)}" data-m="${esc(x.m)}">${esc(x.name)}</option>`).join('')}</select></label><label>${_t("వస్తువు వెతకండి")}<input id="puQ" list="puL" placeholder="${_t("పేరు టైప్ చేయండి")}"><datalist id="puL">${prods.map(p=>`<option value="${esc(p.n)} · ${esc(p.u)}">`).join('')}</datalist></label></div>
+   <div class="btns" style="margin-top:8px"><button class="s" id="puAdd">+ ${_t("చేర్చండి")}</button>${low.length?`<button class="s" id="puLow">⚠️ ${_t("తక్కువ స్టాక్ వస్తువులు")} (${low.length})</button>`:''}</div>
+   <table style="margin-top:10px"><thead><tr><th>${_t("వస్తువు")}</th><th>${_t("ఇప్పుడు")}</th><th>${_t("వచ్చినవి")}</th><th>${_t("కొన్న ధర ₹")}</th><th></th></tr></thead><tbody id="puT"></tbody></table>
+   <label style="margin-top:8px;display:block">${_t("గమనిక")}<input id="puN"></label>
+   <div class="btns" style="margin-top:10px"><button class="p" id="puGo">✅ ${_t("స్టాక్‌లో చేర్చండి")}</button><button class="s" id="puWa">📲 ${_t("సప్లయర్‌కి WhatsApp లో ఆర్డర్ పంపండి")}</button></div><p class="mute" id="puTot"></p></div>
+  <div class="f2"><div class="card"><h3>👥 ${_t("సప్లయర్లు")}</h3>${sup.map(x=>`<div class="row"><span><b>${esc(x.name)}</b> <span class="mute">${esc(x.note)}</span></span>${x.m?`<a href="tel:${esc(x.m)}">${esc(x.m)}</a>`:''}</div>`).join('')||`<p class="mute">${_t("ఇంకా లేరు.")}</p>`}
+   <div class="f2" style="margin-top:8px"><input id="spN" placeholder="${_t("పేరు")}"><input id="spM" inputmode="numeric" maxlength="10" placeholder="${_t("మొబైల్")}"><input id="spO" placeholder="${_t("ఏమి సరఫరా చేస్తారు")}"></div><button class="s" id="spGo" style="margin-top:8px">+ ${_t("సప్లయర్ చేర్చండి")}</button></div>
+   <div class="card"><h3>🕘 ${_t("ఇటీవలి కొనుగోళ్లు")}</h3>${hist.map(h=>`<div style="border-bottom:1px solid var(--line);padding:6px 0"><b>#${h.id} · ${esc(h.sup||'—')}</b> <span class="mute">${esc(h.t)}</span><br><span class="mute">${h.items.map(i=>esc(i.n)+' × '+i.q).join(', ')}</span> <b>${rs(h.tot)}</b></div>`).join('')||`<p class="mute">${_t("ఇంకా లేవు.")}</p>`}</div></div>`;
+  const draw=()=>{$('#puT').innerHTML=purRows.map((r,i)=>{const p=P(r.pid);return `<tr><td>${esc(p?p.n:'')} <span class="mute">${esc(p?p.u:'')}</span></td><td>${p&&p.qty!=null?p.qty:'—'}</td><td><input data-pq="${i}" value="${r.q||''}" inputmode="numeric" style="max-width:80px"></td><td><input data-pc="${i}" value="${r.cost||''}" inputmode="decimal" style="max-width:90px"></td><td><button class="s mini" data-px="${i}">✕</button></td></tr>`}).join('')||`<tr><td colspan="5" class="mute">${_t("పైన వస్తువులు చేర్చండి.")}</td></tr>`;
+    $('#puTot').textContent=purRows.length?`${_t("మొత్తం")}: ${rs(purRows.reduce((a,r)=>a+(+r.q||0)*(+r.cost||0),0))}`:''};
+  const addP=p=>{if(p&&!purRows.some(r=>r.pid===p.id))purRows.push({pid:p.id,q:'',cost:p.cost||''})};draw();
+  $('#puAdd').onclick=()=>{const v=$('#puQ').value.trim(),p=prods.find(x=>`${x.n} · ${x.u}`===v)||prods.find(x=>matchP(x,v));if(!p)return toast(_t('వస్తువు దొరకలేదు.'),1);addP(p);$('#puQ').value='';draw()};
+  const pl=$('#puLow');if(pl)pl.onclick=()=>{low.forEach(p=>{addP(p);const r=purRows.find(x=>x.pid===p.id);if(!r.q)r.q=Math.max(1,(p.low||5)*2-(p.qty||0))});draw()};
+  $('#puT').oninput=e=>{const t=e.target;if(t.dataset.pq)purRows[+t.dataset.pq].q=t.value;if(t.dataset.pc)purRows[+t.dataset.pc].cost=t.value;$('#puTot').textContent=`${_t("మొత్తం")}: ${rs(purRows.reduce((a,r)=>a+(+r.q||0)*(+r.cost||0),0))}`};
+  $('#puT').onclick=e=>{const b=e.target.closest('[data-px]');if(b){purRows.splice(+b.dataset.px,1);draw()}};
+  $('#puGo').onclick=run(async()=>{const r=await api('aPurchase',{sid:S.id,sup:$('#puS').value,note:$('#puN').value.trim(),items:purRows.map(r=>({pid:r.pid,q:+r.q||0,cost:+r.cost||0}))});purRows=[];prods=await api('products',{sid:S.id},true);renderProds();toast(`✅ ${r.n} ${_t("వస్తువులు స్టాక్‌లో చేరాయి")} · ${rs(r.tot)}`);await renderPur()});
+  $('#puWa').onclick=()=>{if(!purRows.length)return toast(_t('పైన వస్తువులు చేర్చండి.'),1);const o=$('#puS').selectedOptions[0],m=o&&o.dataset.m;const t=`🧾 ${S.name} — ${_t("సరుకుల ఆర్డర్")}\n`+purRows.map(r=>{const p=P(r.pid);return `• ${p.n} (${p.u}) × ${r.q||'?'}`}).join('\n');window.open(`https://wa.me/${m?'91'+m:''}?text=${encodeURIComponent(t)}`,'_blank')};
+  $('#spGo').onclick=run(async()=>{await api('aSupplierSave',{x:{sid:S.id,name:$('#spN').value.trim(),m:$('#spM').value.trim(),note:$('#spO').value.trim()}});toast(_t('సప్లయర్ చేర్చాము.'));await renderPur()})}
+
+// =============== అడ్మిన్: 💵 డెలివరీ బాయ్ నగదు లెక్క ===============
+async function renderCash(){const l=await api('aCash',{sid:S.id});
+  $('#cash').innerHTML=`<p class="mute">${_t("డెలివరీ బాయ్ \"డబ్బు అందింది\" నొక్కిన క్యాష్ ఆన్ డెలివరీ ఆర్డర్లు = వసూలు. వాళ్లు మీకు ఇచ్చినది ఇక్కడ \"జమ\" చేయండి. మిగిలింది = వాళ్ల దగ్గర ఉన్న డబ్బు.")}</p>
+  <div class="f2">${l.map(r=>`<div class="card"><div class="row"><h3>🛵 ${esc(r.name)}</h3><a href="tel:${esc(r.m)}">${esc(r.m)}</a></div>
+   <div class="stats" style="grid-template-columns:repeat(3,1fr);margin:10px 0"><div>${_t("ఈరోజు వసూలు")}<b>${rs(r.todayCol)}</b></div><div>${_t("ఈరోజు జమ")}<b>${rs(r.todayDep)}</b></div><div class="${r.pending>0?'warn':'okc'}">${_t("దగ్గర ఉన్నది")}<b>${rs(r.pending)}</b></div></div>
+   <span class="mute">${_t("మొత్తం వసూలు")} ${rs(r.collected)} · ${_t("మొత్తం జమ")} ${rs(r.deposited)}</span>
+   <div class="row" style="flex-wrap:nowrap;margin-top:8px"><input data-camt="${r.id}" inputmode="numeric" placeholder="₹" value="${r.pending>0?r.pending:''}"><input data-cnote="${r.id}" placeholder="${_t("గమనిక")}"><button class="p" data-cadd="${r.id}" style="flex:none">${_t("జమ")}</button></div>
+   ${r.log.length?`<div class="mute" style="margin-top:8px">${r.log.map(x=>`${esc(x.t)} · ${rs(x.amt)}${x.note?' · '+esc(x.note):''}`).join('<br>')}</div>`:''}</div>`).join('')||`<p class="mute">${_t("ఇంకా డెలివరీ బాయ్స్ లేరు.")}</p>`}</div>`;
+  $$('[data-cadd]').forEach(b=>b.onclick=run(async()=>{const id=b.dataset.cadd;await api('aCashAdd',{sid:S.id,rid:+id,amt:+$(`[data-camt="${id}"]`).value,note:$(`[data-cnote="${id}"]`).value.trim()});toast(_t('జమ చేశాము.'));await renderCash()}))}
+
 </script>
 </body>
 </html>
