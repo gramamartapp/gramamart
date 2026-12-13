@@ -50,6 +50,7 @@ body.busy::before{content:"";position:fixed;top:0;left:0;height:4px;width:40%;ba
   <h1><span class="logo" aria-hidden="true"><svg viewBox="0 0 100 100" width="26" height="26"><path d="M50 10c-10 0-17 7.6-17 17 0 12.8 17 30 17 30s17-17.2 17-30c0-9.4-7-17-17-17z" fill="#ff7a00"/><circle cx="50" cy="27" r="6.5" fill="#fff"/><path d="M20 58h60l-7 28H27z" fill="#0c831f"/><path d="M16 58h68" stroke="#0c831f" stroke-width="6" stroke-linecap="round"/><path d="M38 65v14M50 65v14M62 65v14" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span><span id="appNm">Grama Mart / Street Mart</span> <small id="sub">మీ ఊరి కిరాణా · కూరగాయలు · పండ్లు — ఇంటి వద్దకే</small></h1>
   <button id="storeBtn" class="hide">స్టోర్ మార్చు</button>
   <button id="cartBtn" class="hide">కార్ట్ <b id="cartN">0</b></button>
+  <button id="themeBtn" aria-label="Dark / Light mode" title="Dark / Light">🌙</button>
   <button id="langBtn" aria-label="Language / భాష">EN</button>
   <button id="logout" class="hide">లాగౌట్</button>
 </div></header>
@@ -315,6 +316,64 @@ table{background:var(--card);border-radius:14px;overflow:hidden}
 th{background:light-dark(#f7f8fa,#111a16);font-size:13px;color:var(--mute);font-weight:700}
 .call{border-radius:12px;box-shadow:0 4px 12px rgba(12,131,31,.25)}
 </style>
+
+<style id="v3">
+/* ===== డార్క్ / లైట్ మోడ్ ===== */
+header{background:light-dark(var(--yel),#141d18);color:light-dark(#1c1c1c,#f2f5f3);box-shadow:0 2px 10px light-dark(rgba(0,0,0,.08),rgba(0,0,0,.5))}
+:root[data-theme=dark] header #appNm,:root:not([data-theme=light]) header #appNm{color:light-dark(#1c1c1c,#f8cb46)}
+header button{background:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.09));color:light-dark(#1c1c1c,#eef3ef)}
+#themeBtn{font-size:18px;min-width:44px;padding:0}
+html{transition:background .25s}
+/* ===== అడ్మిన్ లాగిన్ ఫారం ===== */
+#lf:has(#pinBox:not(.hide)){box-shadow:0 0 0 2px var(--g),var(--sh)}
+#lf:has(#pinBox:not(.hide))::before{content:"🔐 అడ్మిన్ / డెలివరీ బాయ్ లాగిన్";justify-self:start;background:light-dark(#eaf7ec,#12301b);color:var(--gd);font-weight:800;font-size:13px;padding:6px 12px;border-radius:99px}
+:root[lang=en] #lf:has(#pinBox:not(.hide))::before{content:"🔐 Admin / Delivery login"}
+#pinBox input{letter-spacing:6px;font-size:20px;font-weight:800}
+/* ===== అడ్మిన్ ప్యానెల్ ===== */
+#admin{padding:16px 12px 40px}
+#admin .abar{display:flex;gap:10px;align-items:center;padding:14px 16px;border-radius:20px;background:linear-gradient(135deg,light-dark(#ffffff,#18231e),light-dark(#fff9e3,#1d2a22));box-shadow:var(--sh);margin-bottom:14px}
+#admin .abar #role{font-size:16px;display:flex;align-items:center;gap:8px}
+#admin .abar #role::before{content:"👤";width:38px;height:38px;border-radius:12px;background:var(--yel);display:grid;place-items:center;font-size:20px}
+#admin .abar select{flex:1;max-width:360px;font-weight:700}
+#admin .abar #refresh::before{content:"🔄 "}
+#atabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:2px 2px 10px;margin:0 0 6px;scrollbar-width:none}
+#atabs::-webkit-scrollbar{display:none}
+#atabs button{flex:none;display:flex;align-items:center;gap:8px;background:var(--card);color:var(--ink);border:0;box-shadow:var(--sh);border-radius:14px;min-height:46px;padding:0 14px;font-size:14.5px;white-space:nowrap}
+#atabs button::before{font-size:18px}
+#atabs [data-a=orders]::before{content:"📋"}#atabs [data-a=plan]::before{content:"🗓️"}#atabs [data-a=phone]::before{content:"📞"}#atabs [data-a=asubs]::before{content:"🥛"}#atabs [data-a=khata]::before{content:"📒"}#atabs [data-a=prods]::before{content:"📦"}#atabs [data-a=riders]::before{content:"🛵"}#atabs [data-a=custs]::before{content:"👥"}#atabs [data-a=set]::before{content:"⚙️"}#atabs [data-a=stores]::before{content:"🏪"}
+#atabs button.on{background:var(--g);color:#fff;box-shadow:0 6px 16px rgba(12,131,31,.3)}
+@media(min-width:960px){
+ #admin{display:grid;grid-template-columns:230px minmax(0,1fr);column-gap:20px;align-items:start;max-width:1400px}
+ #admin>.abar{grid-column:1/-1}
+ #atabs{grid-column:1;grid-row:2/span 20;flex-direction:column;overflow:visible;position:sticky;top:90px;background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:10px;gap:4px}
+ #atabs button{box-shadow:none;background:transparent;justify-content:flex-start;width:100%}
+ #atabs button:hover{background:light-dark(#f3f5f8,#1d2924)}
+ #atabs button.on{background:var(--g);color:#fff}
+ #admin>div:not(.abar):not(#atabs){grid-column:2}
+}
+/* లెక్కల కార్డులు */
+#admin .stats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+#admin .stats div{background:var(--card)!important;color:var(--ink);box-shadow:var(--sh);border-radius:18px;padding:16px;position:relative;overflow:hidden;font-size:13.5px;font-weight:600;border-top:4px solid var(--sc,#0c831f)}
+#admin .stats div b{font-size:28px;color:var(--sc,#0c831f);margin-top:4px}
+#admin .stats div:nth-child(5n+1){--sc:#ef6c00}#admin .stats div:nth-child(5n+2){--sc:#1565c0}#admin .stats div:nth-child(5n+3){--sc:#0c831f}#admin .stats div:nth-child(5n+4){--sc:#6a1b9a}#admin .stats div:nth-child(5n+5){--sc:#00838f}
+#admin .stats div.warn{--sc:#d32f2f;background:light-dark(#fff1f0,#2c1514)!important;cursor:pointer}
+#admin .stats div.okc{--sc:#0c831f;background:light-dark(#eef9f0,#12301b)!important}
+#admin .stats div.outc{--sc:#d32f2f;background:light-dark(#fff1f0,#2c1514)!important;color:var(--ink)}
+@media(max-width:560px){#admin .stats{grid-template-columns:1fr 1fr}#admin .stats div b{font-size:24px}}
+/* ఆర్డర్ కార్డులు */
+#admin .ord{border-left:0;border-radius:18px;box-shadow:var(--sh);position:relative;padding:16px 16px 16px 20px;overflow:hidden}
+#admin .ord::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--g)}
+#admin .ord:has(.st.new)::before{background:#ff7a00}#admin .ord:has(.st.ok)::before{background:#1565c0}#admin .ord:has(.st.prep)::before{background:#ef6c00}#admin .ord:has(.st.ready)::before{background:#00838f}#admin .ord:has(.st.way)::before{background:#6a1b9a}#admin .ord:has(.st.cx)::before{background:#b3261e}
+#admin .ord .btns button{min-height:40px;border-radius:12px}
+#admin .cats{gap:8px;padding-bottom:10px}
+#admin .cats button{background:var(--card);color:var(--ink);font-size:14px;min-height:40px}
+#admin .cats button.on{background:var(--ink);color:var(--card)}
+#admin .card{border-radius:20px}
+#admin h3{font-size:18px}
+#admin table{box-shadow:var(--sh)}
+#admin tbody tr:hover{background:light-dark(#f7f9fb,#18231e)}
+#admin input,#admin select{min-height:42px}
+</style>
 <script>
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
 {
@@ -332,6 +391,7 @@ Object.assign(EN,{"వేరే చోటు — మ్యాప్‌లో చ
 Object.assign(EN,{"సిద్ధం చేస్తున్నారు": "Preparing", "పికప్‌కి సిద్ధం": "Ready to pick up", "వేయండి": "Add", "కార్ట్‌లో": "in cart", "మీరు ఇప్పుడు ఉన్న లొకేషన్‌కే డెలివరీ కావాలా?": "Deliver to where you are right now?", "అవును, ఇక్కడికే": "Yes, here", "లేదు, పై చిరునామాకే": "No, to the address above", "లొకేషన్ దొరకలేదు. GPS ఆన్ చేసి మళ్ళీ నొక్కండి, లేదా \"లేదు, పై చిరునామాకే\" ఎంచుకోండి.": "Location not found. Turn on GPS and tap again, or choose \"No, to the address above\".", " వరకు రాదు": " — no delivery", "సిద్ధం చేయడం మొదలు": "Start preparing", "డెలివరీ బాయ్": "Delivery boy", "— ఎవరూ లేరు —": "— none —", "కొత్త డెలివరీ బాయ్ ·": "New delivery boy ·", "4–6 అంకెల PIN": "4–6 digit PIN", "డెలివరీ బాయ్ ఇదే యాప్‌లో తన మొబైల్ నంబర్, PIN తో లాగిన్ అవుతారు. అతనికి ఈ స్టోర్ ఆర్డర్లు మాత్రమే కనిపిస్తాయి — మీరు \"పికప్‌కి సిద్ధం\" చేసినవి, లేదా మీరు అతనికి ఇచ్చినవి.": "The delivery boy logs in to this same app with his mobile number and PIN. He sees only this store's orders — the ones you mark \"Ready to pick up\" or assign to him.", "మొబైల్": "Mobile", "కొత్త PIN": "New PIN", "పనిలో ఉన్నారు": "Active", "అవును": "Yes", "<p class=\"mute\">ఇంకా డెలివరీ బాయ్స్ లేరు.</p>": "<p class=\"mute\">No delivery boys yet.</p>", "ఇంట్లో లేరు": "Not at home", "10 నిమిషాల్లో వస్తాను": "Coming in 10 minutes", "చిరునామా దొరకలేదు": "Address not found", "గేట్ దగ్గర ఇచ్చాను": "Handed at the gate", "దారి చూపించు": "Directions", "లొకేషన్ ఇవ్వలేదు — చిరునామా చూడండి": "No location — see address", "· చెల్లించారు ✓": "· Paid ✓", "ఈ ఆర్డర్ నేను తీసుకుంటాను": "I'll take this order", "తీసుకుని బయలుదేరాను": "Picked up, on my way", "డెలివరీ చేశాను": "Delivered", "డబ్బు తీసుకున్నాను": "Money collected", "రిమార్క్ రాయండి": "Write a remark", "<p class=\"mute\">మీ దగ్గర ఆర్డర్లు లేవు. \"పికప్‌కి సిద్ధం\" చూడండి.</p>": "<p class=\"mute\">You have no orders. Check \"Ready to pick up\".</p>", "ఇటీవల డెలివరీ చేసినవి": "Recently delivered", "<p class=\"mute\">పికప్‌కి సిద్ధంగా ఆర్డర్లు లేవు.</p>": "<p class=\"mute\">No orders ready to pick up.</p>", "ఆర్డర్ మీకు వచ్చింది. \"నా ఆర్డర్లు\" చూడండి.": "Order is yours. See \"My orders\".", "డెలివరీ అయింది ✓": "Delivered ✓", "బయలుదేరారు — కస్టమర్‌కి కనిపిస్తుంది.": "On the way — the customer can see it.", "డబ్బు అందినట్టు నమోదైంది.": "Payment recorded.", "రిమార్క్ సేవ్ అయింది.": "Remark saved.", "మ్యాప్ లోడ్ కాలేదు. ఇంటర్నెట్ చెక్ చేయండి.": "Map did not load. Check the internet.", "<p class=\"mute\">మ్యాప్ కోసం ముందు ఆర్డర్లు తీసుకోండి.</p>": "<p class=\"mute\">Take some orders first to see the map.</p>", "మీ లొకేషన్ తీసుకుంటున్నాము…": "Getting your location…", "మీరు ఉన్న చోటు": "Your location", "దగ్గరి దారి": "Shortest route", "ఇళ్లు": "houses", "సుమారు": "about", "(నేరుగా దూరం)": "(straight-line)", "మొదలు:": "Start:", "ఈ ఆర్డర్లకు లొకేషన్ లేదు — చిరునామా చూడండి.": "These orders have no location — see the address.", "Google Maps లో మొత్తం దారి — నావిగేషన్ మొదలు": "Full route in Google Maps — start navigation", "ముందు ఇంటి నుంచి": "from previous stop", "మొదలు నుంచి": "from start", "వెళ్ళు": "Go", "లొకేషన్ లేని ఆర్డర్లు": "Orders without location", "విభాగం": "Category", "డెలివరీ బాయ్స్": "Delivery boys", "నా ఆర్డర్లు": "My orders", "🗺️ రూట్ మ్యాప్": "🗺️ Route map", "రిఫ్రెష్": "Refresh", "లొకేషన్ తీసుకుంటున్నాము…": "Getting your location…"});
 Object.assign(EN,{"మీరు ఇప్పుడు ఉన్న లొకేషన్ తీసుకుంటున్నాము…": "Getting your current location…", "📍 లొకేషన్ కావాలి": "📍 Location needed", "మీ లొకేషన్ పరిధిలో డెలివరీ చేసే స్టోర్లు మాత్రమే చూపిస్తాము. ఫోన్‌లో Location / GPS ఆన్ చేసి, ఈ యాప్‌కి అనుమతి ఇచ్చి పైన బటన్ నొక్కండి.": "We only show stores that deliver to where you are. Turn on Location / GPS, allow it for this app, and tap the button above.", "మీ లొకేషన్ పరిధిలో అందుబాటులో ఉన్న స్టోర్లు": "Stores available at your location", "😔 మీ లొకేషన్ పరిధిలో ఏ స్టోర్ అందుబాటులో లేదు": "😔 No store is available at your location", "మీరు ఇప్పుడు ఉన్న చోటుకి ఏ స్టోర్ డెలివరీ పరిధి చేరదు. స్టోర్ పరిధిలోకి వచ్చాక పైన \"లొకేషన్ మళ్ళీ తీసుకోండి\" నొక్కండి.": "No store's delivery area covers where you are now. Once you are inside a store's area, tap \"Get location again\" above.", "ఈ స్టోర్ మీ లొకేషన్ పరిధిలో లేదు.": "This store does not cover your location.", "మీరు ఇప్పుడు ఉన్న లొకేషన్ దొరకలేదు. స్టోర్ పరిధిలో నుంచి మాత్రమే ఆర్డర్ చేయవచ్చు — Location ఆన్ చేసి మళ్ళీ నొక్కండి.": "Couldn't get your current location. Orders can only be placed from inside the store's area — turn on Location and tap again.", "మీరు ఇప్పుడు ఉన్న చోటు": "Where you are now is outside", "డెలివరీ పరిధి": "delivery area", "బయట ఉంది — మీకు": "— you are", "పరిధిలో నుంచి మాత్రమే ఆర్డర్ చేయవచ్చు.": "away. Orders can only be placed from inside the area."});
 Object.assign(EN,{"లొకేషన్ లేదు": "No location", "పరిధి బయట": "Outside area", "కి.మీ (పరిధి": "km (area", "కి.మీ)": "km)", "పరిధిలో": "in area", "మ్యాప్‌లో చూడండి": "View on map", "🟢 లైవ్ · ": "🟢 Live · ", "📍 పరిధి బయట నుంచి తెరిచినవాళ్లు": "📍 Opened from outside area", "🗺️ కస్టమర్లు ఎక్కడ ఉన్నారు": "🗺️ Where customers are", "🟢 ఆకుపచ్చ = ఇప్పుడు ఆన్‌లైన్ (లైవ్ లొకేషన్) · 🔴 ఎరుపు = పరిధి బయట నుంచి యాప్ తెరిచినవాళ్లు · వలయం = స్టోర్ డెలివరీ పరిధి. ప్రతి నిమిషం ఆటోమేటిక్‌గా అప్‌డేట్ అవుతుంది.": "🟢 Green = online now (live location) · 🔴 Red = opened the app from outside any store area · Circle = store delivery area. Updates automatically every minute.", "మ్యాప్‌లో చూపించడానికి ఇప్పుడు ఎవరూ లేరు.": "Nobody to show on the map right now.", "అందరూ": "All", "🟢 ఆన్‌లైన్": "🟢 Online", "📍 పరిధి బయట": "📍 Outside area", "లొకేషన్": "Location", "చేరింది:": "Joined:", "\"ఆన్‌లైన్\" అంటే గత 3 నిమిషాల్లో యాప్ తెరిచి ఉంది. ఆన్‌లైన్ వాళ్లకు లైవ్ లొకేషన్, మిగతా వాళ్లకు చివరిసారి యాప్ తెరిచినప్పటి లొకేషన్ చూపిస్తాము. \"పరిధి బయట\" అంటే ఏ స్టోర్ డెలివరీ పరిధిలోనూ లేని చోటు నుంచి యాప్ తెరిచినవాళ్లు — కొత్త స్టోర్ ఎక్కడ పెట్టాలో తెలుసుకోవడానికి పనికొస్తుంది. ఒక్కసారైనా లాగిన్ అయినవాళ్లే ఇక్కడ లెక్కలోకి వస్తారు.": "\"Online\" means the app was open in the last 3 minutes. Online customers show their live location; others show where they last opened the app. \"Outside area\" means they opened the app from a place no store delivers to — useful for deciding where to open a new store. Only people who logged in at least once are counted.", "చివరిసారి:": "Last seen:", "మ్యాప్ లోడ్ కాలేదు. ఇంటర్నెట్ చూడండి.": "Map didn't load. Check internet."});
+Object.assign(EN,{"లైట్ మోడ్": "Light mode", "డార్క్ మోడ్": "Dark mode", "🌙 డార్క్ మోడ్ ఆన్": "🌙 Dark mode on", "☀️ లైట్ మోడ్ ఆన్": "☀️ Light mode on"});
 Object.assign(EN,{"🍎 iPhone యాప్":"🍎 iPhone app","📲 హోమ్ స్క్రీన్ యాప్":"📲 Home-screen app","iPhone యాప్ వాడేవాళ్లు":"Using iPhone app","హోమ్ స్క్రీన్ యాప్":"Home-screen app","📲 iPhone లో యాప్‌లా వాడాలంటే: Safari లో కింద Share ⬆️ బటన్ నొక్కి \"Add to Home Screen\" ఎంచుకోండి.":"📲 To use this like an app on iPhone: tap the Share ⬆️ button at the bottom in Safari and choose \"Add to Home Screen\"."});
 Object.assign(EN,{"మాంసం & గుడ్లు": "Meat & Eggs", "ఫోటో క్రెడిట్స్": "Photo credits", "ఈ ఫోటోలు Wikimedia Commons నుంచి, వాటి లైసెన్స్ ప్రకారం వాడాము. స్టోర్ వాళ్లు తీసిన ఫోటోలు ఈ జాబితాలో ఉండవు.": "These photos are from Wikimedia Commons, used under their licences. Photos taken by the store are not listed here.", "<p class=\"mute\">ఏమీ లేవు.</p>": "<p class=\"mute\">None.</p>", "మాత్రమే మిగిలాయి": "left only", "లెక్క లేదు": "not counted", "ఇప్పుడు ఉన్న స్టాక్": "Current stock", "+ జోడించు": "+ add", "తక్కువ హెచ్చరిక": "Low alert at", "అమ్మకానికి": "For sale", "తక్కువ స్టాక్": "low stock", "⚠️ తక్కువ స్టాక్": "⚠️ Low stock", "నిల్వ (స్టాక్)": "Stock count", "స్టాక్ నిర్వహణ": "Stock management", "ఆర్డర్ వచ్చినప్పుడు స్టాక్ ఆటోమేటిక్‌గా తగ్గుతుంది, ఆర్డర్ రద్దయితే తిరిగి కలుస్తుంది. స్టాక్ 0 అయితే కస్టమర్లకు కనిపించదు. \"లెక్క లేదు\" అంటే ఆ వస్తువు స్టాక్ లెక్కించము.": "Stock goes down automatically when an order comes in and comes back if the order is cancelled. At 0 the item is hidden from customers. \"not counted\" means stock is not tracked for that item.", "📥 Excel టెంప్లేట్ డౌన్‌లోడ్": "📥 Download Excel template", "📤 Excel/CSV అప్‌లోడ్": "📤 Upload Excel/CSV", "📜 స్టాక్ చరిత్ర": "📜 Stock history", "వేరే స్టోర్‌కి స్టాక్ పంపండి": "Send stock to another store", "ఎంత": "How many", "పంపండి": "Send", "టెంప్లేట్ డౌన్‌లోడ్ అయింది. \"జోడించే స్టాక్\" నింపి అప్‌లోడ్ చేయండి.": "Template downloaded. Fill \"జోడించే స్టాక్\" (stock to add) and upload it.", "ఫైల్‌లో మార్పులు ఏమీ లేవు.": "No changes found in the file.", "వస్తువులు అప్‌డేట్ అయ్యాయి": "items updated", "కొత్తవి": "new", "దొరకనివి:": "Not found:", "సమయం": "Time", "మార్పు": "Change", "మిగిలింది": "Left", "కారణం": "Reason", "ఇంకా ఏమీ లేదు.": "Nothing yet.", "వస్తువు, పరిమాణం ఇవ్వండి.": "Choose item and quantity.", "పంపాము.": "sent.", "సరైన సంఖ్య ఇవ్వండి.": "Enter a valid number.", "ఇప్పుడు": "now", "వస్తువుల స్టాక్ తక్కువగా ఉంది": "items are low on stock", "Excel లైబ్రరీ లోడ్ కాలేదు. ఇంటర్నెట్ చెక్ చేయండి.": "Could not load Excel support. Check the internet.", "సరైన స్టోర్, పరిమాణం ఇవ్వండి.": "Choose a valid store and quantity.", "స్టాక్ అయిపోయింది.": "is out of stock.", "మాత్రమే మిగిలింది.": "left only."});
 EN['· 30 రోజులకు సుమారు']='· 30 days approx.';
@@ -921,6 +981,10 @@ function pickOnMap(start){return new Promise(async res=>{const d=document.create
   catch(e){$('#pkmap').innerHTML=`<p class="mute">${esc(e.message)}</p>`}})}
 function setAppName(n){if(!n)return;$('#appNm').textContent=n;document.title=n+(LANG==='en'?' — Home delivery':' — హోమ్ డెలివరీ యాప్');LS.set('appName',n)}
 setAppName(LS.get('appName'));
+// డార్క్ / లైట్ మోడ్ — ఒకసారి ఎంచుకుంటే గుర్తుంచుకుంటుంది
+function applyTheme(t){document.documentElement.dataset.theme=t;$('#themeBtn').textContent=t==='dark'?'☀️':'🌙';$('#themeBtn').title=t==='dark'?_t('లైట్ మోడ్'):_t('డార్క్ మోడ్');const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='dark'?'#141d18':'#f8cb46'}
+applyTheme(LS.get('theme')||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+$('#themeBtn').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';LS.set('theme',t);applyTheme(t);toast(t==='dark'?_t('🌙 డార్క్ మోడ్ ఆన్'):_t('☀️ లైట్ మోడ్ ఆన్'))};
 // మొదటిసారి యాప్ తెరిచినప్పుడే లొకేషన్ అనుమతి అడుగు
 if(!LS.get('locAsked')){LS.set('locAsked',1);getLoc(l=>LS.set('lastLoc',{lat:l.lat,lng:l.lng,t:Date.now()}),()=>{})}
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
