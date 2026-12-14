@@ -1,5 +1,5 @@
 // Grama Mart / Street Mart — ఆఫ్‌లైన్ కోసం సర్వీస్ వర్కర్
-// పేజీ: ముందు నెట్ నుంచి (తాజా వెర్షన్), నెట్ లేకపోతే చివరిసారి సేవ్ చేసినది.
+// పేజీ: ఫోన్‌లో సేవ్ అయినది వెంటనే, కొత్త వెర్షన్ వెనకాల (తర్వాతి సారి ఓపెన్ చేసినప్పుడు వస్తుంది).
 // ఫాంట్లు, మ్యాప్ లైబ్రరీ, ఫోటోలు: ఒకసారి వచ్చాక ఫోన్‌లోనే ఉంచుకుంటాం.
 const V = 'gm-v1', PAGES = 'gm-pages-v1', ASSETS = 'gm-assets-v1';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(PAGES).then(c => c.addAll(['./', './index.html', './manifest.json', './icon-192.png', './config.json']).catch(() => {}))); });
@@ -8,8 +8,19 @@ self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (u.origin === location.origin) {
-    e.respondWith(fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(PAGES).then(c => c.put(r, cp)); } return res; })
-      .catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || caches.match('./index.html'))));
+    // config.json (సర్వర్ లింక్): ఎప్పుడూ ముందు నెట్ నుంచి
+    if (/config\.json$/.test(u.pathname)) {
+      e.respondWith(fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(PAGES).then(c => c.put('./config.json', cp)); } return res; })
+        .catch(() => caches.match('./config.json')));
+      return;
+    }
+    // పేజీ: ఫోన్‌లో సేవ్ అయినది వెంటనే చూపిస్తాం (వేగం), కొత్త వెర్షన్ వెనకాల డౌన్‌లోడ్ అయ్యి తర్వాతి సారి వస్తుంది
+    e.respondWith(caches.open(PAGES).then(c => c.match(r, { ignoreSearch: true }).then(m => {
+      const net = fetch(r).then(res => { if (res.ok) c.put(r, res.clone()); return res; })
+        .catch(() => m || caches.match('./index.html'));
+      if (m) { e.waitUntil(net.catch(() => {})); return m; }
+      return net;
+    })));
     return;
   }
   if (/fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net|upload\.wikimedia\.org/.test(u.host)) {
