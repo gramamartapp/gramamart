@@ -123,7 +123,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .sbn button{margin-left:auto;flex:none;background:#fff;color:#1f8a3b;border:0;border-radius:12px;padding:9px 14px;font-weight:800;min-height:0}
 #q{min-height:58px!important;font-size:17px!important;font-weight:600;border:2.5px solid var(--g,#1f8a3b)!important;background-color:var(--card)!important;box-shadow:0 0 0 4px rgba(31,138,59,.14),0 6px 18px rgba(16,24,40,.12)!important}
 #q::placeholder{color:#5b6472;opacity:1;font-weight:500}#q:focus{outline:none;box-shadow:0 0 0 5px rgba(248,203,70,.55),0 6px 18px rgba(16,24,40,.14)!important;border-color:#f8cb46!important}
-#printBox{display:none}@media print{body>*:not(#printBox){display:none!important}body::before{display:none!important}#printBox{display:block!important}#printBox img{width:148mm;max-width:100%;display:block;margin:0 auto}@page{margin:8mm}}
+#printBox{display:none;position:fixed;inset:0;z-index:99999;background:#fff;overflow:auto;padding:12px}#printBox.on{display:block}#printBox img{display:block;width:148mm;max-width:100%;height:auto;margin:0 auto}#printBox .pbx{position:sticky;top:0;display:flex;justify-content:flex-end;margin-bottom:8px}@media print{body>*:not(#printBox){display:none!important}body::before{display:none!important}#printBox{display:block!important;position:static!important;padding:0!important;overflow:visible!important}#printBox .pbx{display:none!important}@page{margin:8mm}}
 #shop{padding:20px 16px 40px}
 .shut{background:#b3261e;color:#fff;padding:10px 16px;border-radius:12px;margin-bottom:12px}
 .cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
@@ -1306,9 +1306,17 @@ function nativePrinter(){try{const C=window.Capacitor;if(!C)return null;if(C.Plu
   if(C.isPluginAvailable&&C.isPluginAvailable('GMPrint')&&C.nativePromise)return()=>C.nativePromise('GMPrint','print',{name:'Grama Mart'})}catch(e){}return null}
 async function printDoc(o,slip){const NP=NATIVE?nativePrinter():null;if((NATIVE&&!NP)||(!NATIVE&&typeof window.print!=='function'))return pdfAction(o,slip);
   busy(true);try{await fontsReady();const cv=slip?slipCanvas(o):billCanvas(o);let pb=$('#printBox');if(!pb){pb=document.createElement('div');pb.id='printBox';document.body.appendChild(pb)}
-    pb.innerHTML=`<img src="${cv.toDataURL('image/png')}" alt="">`;const im=pb.querySelector('img');await new Promise(r=>{if(im.complete)r();else{im.onload=r;im.onerror=r}})}
-  catch(e){busy(false);return toast(e.message||String(e),1)}
-  busy(false);setTimeout(()=>{if(NP)Promise.resolve(NP()).catch(()=>pdfAction(o,slip));else window.print()},50)}
+    // బిల్లు బొమ్మను స్క్రీన్‌పై నిజంగా చూపించాకే ప్రింట్ (దాచిన బొమ్మ ప్రింట్‌లో ఖాళీగా వస్తుంది)
+    pb.innerHTML=`<div class="pbx"><button class="s" type="button" id="pbClose">✕ ${_t("మూసివేయి")}</button></div><img src="${cv.toDataURL('image/png')}" alt="">`;pb.classList.add('on');
+    $('#pbClose').onclick=closePrintBox;const im=pb.querySelector('img');await new Promise(r=>{if(im.complete&&im.naturalWidth)r();else{im.onload=r;im.onerror=r}});try{await im.decode()}catch(e){}
+    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}
+  catch(e){busy(false);closePrintBox();return toast(e.message||String(e),1)}
+  busy(false);setTimeout(()=>{if(NP){printWait=true;Promise.resolve(NP()).catch(()=>{closePrintBox();pdfAction(o,slip)})}else window.print()},150)}
+// ప్రింట్ అయ్యాక బిల్లు స్క్రీన్ మూసేయడం (కంప్యూటర్: afterprint; Android యాప్: ప్రింట్ స్క్రీన్ నుంచి తిరిగి వచ్చాక)
+let printWait=false,printHid=false;
+function closePrintBox(){printWait=false;printHid=false;const pb=$('#printBox');if(pb)pb.classList.remove('on')}
+window.addEventListener('afterprint',()=>setTimeout(closePrintBox,300));
+document.addEventListener('visibilitychange',()=>{if(!printWait)return;if(document.hidden)printHid=true;else if(printHid)setTimeout(closePrintBox,500)});
 async function waBill(o){const num=ses&&ses.role==='cust'?'':'91'+o.m,w=NATIVE?null:window.open('','_blank');
   busy(true);try{const pdf=await makePdf(o),url=await pdfLink(o,pdf);
     const href=`https://wa.me/${num}?text=${encodeURIComponent(billText(o)+'\n\n📄 '+_t('PDF బిల్లు')+': '+url)}`;if(w)w.location.href=href;else openExt(href)}
