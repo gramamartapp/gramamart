@@ -118,6 +118,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 
 <style>
 .culist{overflow-x:auto}.cur{display:grid;grid-template-columns:minmax(140px,1.6fr) 110px 70px 90px 56px minmax(160px,2fr);gap:8px;align-items:center;padding:8px 4px;border-bottom:1px solid rgba(127,127,127,.2);white-space:nowrap;font-size:14px;min-width:680px}.cur span{overflow:hidden;text-overflow:ellipsis}.cuh{font-size:12px;opacity:.7;font-weight:700}
+#printBox{display:none}@media print{body>*:not(#printBox){display:none!important}body::before{display:none!important}#printBox{display:block!important}#printBox img{width:148mm;max-width:100%;display:block;margin:0 auto}@page{margin:8mm}}
 #shop{padding:20px 16px 40px}
 .shut{background:#b3261e;color:#fff;padding:10px 16px;border-radius:12px;margin-bottom:12px}
 .cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
@@ -498,9 +499,23 @@ const run=fn=>async(...x)=>{try{await fn(...x)}catch(e){toast(e.message,1)}};
 function getLoc(ok,bad){try{if(!navigator.geolocation)return bad(_t('ఈ ఫోన్‌లో లొకేషన్ సపోర్ట్ లేదు.'));
   navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),e=>bad(e.code===1?_t('లొకేషన్ పర్మిషన్ ఇవ్వలేదు. ఫోన్ సెట్టింగ్స్‌లో ఈ యాప్‌కి లొకేషన్ అనుమతి ఇవ్వండి.'):_t('లొకేషన్ దొరకలేదు. GPS ఆన్ చేసి మళ్ళీ ప్రయత్నించండి.')),{enableHighAccuracy:true,timeout:12000,maximumAge:60000})}catch(e){bad(_t('ఇక్కడ లొకేషన్ అనుమతి దొరకదు.'))}}
 // డెలివరీ రోజులు: కూరగాయలు/పండ్లు ఉంటే ముందు రోజే ఆర్డర్
-function dayOpts(st,cats){const pre=csv(st.preCats),has=cats.some(c=>pre.includes(c)),min=has?(new Date().getHours()>=st.preCut?2:1):0;return{has,days:[min,min+1,min+2].map(addD)}}
+// డెలివరీ సమయం ముగిసే సమయం (నిమిషాల్లో). "ఉదయం 7–9", "సాయంత్రం 5–7", "5-7 PM", "10:30–12" లాంటివి అర్థం చేసుకుంటుంది
+function slotEnd(sl){const t=String(sl),n=[...t.matchAll(/(\d{1,2})(?:[:.](\d{2}))?/g)].map(m=>[+m[1],+(m[2]||0)]);if(!n.length)return null;
+  let[h,mi]=n[n.length-1];const st=n[0][0],lo=t.toLowerCase();
+  if(/pm|p\.m|సాయంత్రం|రాత్రి|evening|night/.test(lo)){if(h<12)h+=12}
+  else if(/మధ్యాహ్నం|afternoon|noon/.test(lo)){if(h<=7)h+=12}
+  else if(!/am|a\.m|ఉదయం|morning/.test(lo)&&h<st)h+=12;
+  return h*60+mi}
+// ఎంచుకున్న రోజుకి ఇంకా మిగిలి ఉన్న సమయాలు (ఈరోజు అయితే ముగిసినవి చూపించం)
+function slotsFor(st,day){const l=csv(st.slots);if(day!==addD(0))return l;const d=new Date(),now=d.getHours()*60+d.getMinutes();return l.filter(x=>{const e=slotEnd(x);return e===null||e>now+15})}
+function dayOpts(st,cats){const pre=csv(st.preCats),has=cats.some(c=>pre.includes(c));let min=has?(new Date().getHours()>=st.preCut?2:1):0;
+  if(min===0&&csv(st.slots).length&&!slotsFor(st,addD(0)).length)min=1;return{has,days:[min,min+1,min+2].map(addD)}}
+const dayDefault=(st,cats,sel)=>{const o=dayOpts(st,cats);return o.days.includes(sel)?sel:o.days[0]};
 const dayPick=(name,st,cats,sel)=>{const o=dayOpts(st,cats),v=o.days.includes(sel)?sel:o.days[0];return `<div class="chips2">${o.days.map(d=>`<label><input type="radio" name="${name}" value="${d}" ${d===v?'checked':''}> ${dayLbl(d)}</label>`).join('')}</div>${o.has?`<p class="note" style="margin:0">${_t("కూరగాయలు/పండ్లు ముందు రోజు ఆర్డర్ చేయాలి — రాత్రి")} ${st.preCut}${_t(":00 లోపు ఆర్డర్ చేస్తే రేపు ఉదయం తాజాగా తెస్తాము.")}</p>`:''}`};
-const slotPick=(name,st,sel)=>{const l=csv(st.slots);return l.length?`<div class="chips2">${l.map((s,i)=>`<label><input type="radio" name="${name}" value="${esc(s)}" ${(sel?s===sel:i===0)?'checked':''}> ${esc(sT(s))}</label>`).join('')}</div>`:''};
+const slotPick=(name,st,sel,day)=>{if(!csv(st.slots).length)return '';const l=day?slotsFor(st,day):csv(st.slots),pick=l.includes(sel)?sel:l[0];
+  return `<div data-slotbox="${name}">${l.length?`<div class="chips2">${l.map(s=>`<label><input type="radio" name="${name}" value="${esc(s)}" ${s===pick?'checked':''}> ${esc(sT(s))}</label>`).join('')}</div>`:`<p class="mute" style="margin:0">${_t("ఈరోజు డెలివరీ సమయాలు అయిపోయాయి. వేరే రోజు ఎంచుకోండి.")}</p>`}</div>`};
+// రోజు మార్చగానే ఆ రోజుకి ఉన్న సమయాలు మాత్రమే
+document.addEventListener('change',e=>{const t=e.target,m={cday:'cslot',ph_day:'ph_slot'}[t.name];if(!m||!S)return;const box=document.querySelector(`[data-slotbox="${m}"]`);if(box)box.outerHTML=slotPick(m,S,radio(m),t.value)});
 const radio=n=>{const e=document.querySelector(`[name="${n}"]:checked`);return e?e.value:''};
 
 // ---------- లాగిన్ ----------
@@ -701,7 +716,7 @@ function renderCart(){const s=sub(),f=fee(s),c=cust(),st=S,dc=disc(s),sv=mrpSum(
   ${dc?`<div class="row save"><span>${st.discPct}${_t("% అదనపు తగ్గింపు")}</span><span>− ${rs(dc)}</span></div>`:st.discPct>0?`<p class="mute" style="margin:0">${rs(st.discMin-s)} ${_t("ఇంకా కొంటే")} ${st.discPct}${_t("% అదనపు తగ్గింపు")}</p>`:''}
   <div class="row"><span>${_t("డెలివరీ ఛార్జ్")}</span><span>${f?rs(f):_t('ఉచితం')}</span></div><div class="row tot"><span>${_t("మొత్తం")}</span><span>${rs(tot)}</span></div>${sv>0?`<p class="save" style="margin:0">${_t("ఈ ఆర్డర్‌లో మీకు")} ${rs(sv)} ${_t("ఆదా!")}</p>`:''}
   <b>${_t("డెలివరీ రోజు")}</b>${dayPick('cday',st,cats,keepDay)}
-  ${csv(st.slots).length?`<b>${_t("డెలివరీ సమయం")}</b>${slotPick('cslot',st,keepSlot)}`:''}
+  ${csv(st.slots).length?`<b>${_t("డెలివరీ సమయం")}</b>${slotPick('cslot',st,keepSlot,dayDefault(st,cats,keepDay))}`:''}
   ${vill.length?`<label>${_t("గ్రామం")}<select id="cv">${vill.map(v=>`<option ${c.village===v?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`:''}
   <div class="locq"><b style="font-size:17px">📍 ${_t("ఈ ఆర్డర్ మీరు ఇప్పుడు ఉన్న చోటుకేనా?")}</b>
    <div class="chips2"><label><input type="radio" name="lhere" value="1" ${lhSel!=='0'?'checked':''}> ${_t("అవును, నేను ఉన్న చోటుకే")}</label><label><input type="radio" name="lhere" value="0" ${lhSel==='0'?'checked':''}> ${_t("కాదు, వేరే చిరునామా")}</label></div>
@@ -954,7 +969,7 @@ function renderPhone(){pcart={};pcust=null;const vill=csv(S.villages),khOk=S.kha
   <input id="ph_q" placeholder="${_t("వస్తువు వెతకండి…")}">
   <div style="max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:12px"><table><tbody id="ph_list"></tbody></table></div>
   <p class="tot" id="ph_tot" style="margin:0"></p>
-  <b>${_t("డెలివరీ రోజు")}</b><div id="ph_day"></div>${csv(S.slots).length?`<b>${_t("సమయం")}</b>${slotPick('ph_slot',S)}`:''}
+  <b>${_t("డెలివరీ రోజు")}</b><div id="ph_day"></div>${csv(S.slots).length?`<b>${_t("సమయం")}</b>${slotPick('ph_slot',S,'',dayDefault(S,[],''))}`:''}
   <label>${_t("చెల్లింపు")}<select id="ph_pm">${S.cod?_t('<option value="COD">క్యాష్ ఆన్ డెలివరీ</option>'):''}${S.upi?'<option value="UPI">UPI</option>':''}${khOk?_t('<option value="KHATA">ఖాతా (ఉద్దెర)</option>'):''}</select></label>
   <button class="o" id="ph_go">${_t("ఆర్డర్ నమోదు చేయండి")}</button><span class="mute">${_t("ఫోన్ ఆర్డర్ నేరుగా \"ధృవీకరించారు\" స్థితిలో పడుతుంది.")}</span></div>`;
   const list=()=>{const q=$('#ph_q').value.trim();$('#ph_list').innerHTML=prods.filter(p=>p.on&&matchP(p,q)).map(p=>`<tr><td>${esc(pn(p))} <span class="mute">${esc(uT(p.u))}</span></td><td>${rs(p.pr)}</td><td style="width:110px"><input type="number" min="0" max="99" inputmode="numeric" data-pq="${p.id}" value="${pcart[p.id]||''}" placeholder="0"></td></tr>`).join('')};
@@ -1275,16 +1290,23 @@ async function pdfAction(o,slip){const name=`${slip?'Slip':'Bill'}-${o.id}.pdf`,
     const u=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'}));setTimeout(()=>URL.revokeObjectURL(u),120000);
     if(w){w.location.href=u;return}const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove()}
   catch(e){if(w)w.close();toast(e.message||String(e),1)}finally{busy(false)}}
+// నేరుగా ప్రింట్: బిల్లు/స్లిప్ బొమ్మను పేజీలో పెట్టి ఫోన్/కంప్యూటర్ ప్రింట్ డైలాగ్ తెరుస్తాం (యాప్ లోపల అయితే PDF తెరుస్తాం, అక్కడ ప్రింట్ ఆప్షన్ ఉంటుంది)
+async function printDoc(o,slip){if(NATIVE||typeof window.print!=='function')return pdfAction(o,slip);
+  busy(true);try{await fontsReady();const cv=slip?slipCanvas(o):billCanvas(o);let pb=$('#printBox');if(!pb){pb=document.createElement('div');pb.id='printBox';document.body.appendChild(pb)}
+    pb.innerHTML=`<img src="${cv.toDataURL('image/png')}" alt="">`;const im=pb.querySelector('img');await new Promise(r=>{if(im.complete)r();else{im.onload=r;im.onerror=r}})}
+  catch(e){busy(false);return toast(e.message||String(e),1)}
+  busy(false);setTimeout(()=>window.print(),50)}
 async function waBill(o){const num=ses&&ses.role==='cust'?'':'91'+o.m,w=NATIVE?null:window.open('','_blank');
   busy(true);try{const pdf=await makePdf(o),url=await pdfLink(o,pdf);
     const href=`https://wa.me/${num}?text=${encodeURIComponent(billText(o)+'\n\n📄 '+_t('PDF బిల్లు')+': '+url)}`;if(w)w.location.href=href;else openExt(href)}
   catch(e){if(w)w.close();toast(e.message||String(e),1)}finally{busy(false)}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-bill]'),sl=e.target.closest('[data-slip]'),x=e.target.closest('[data-billx]');
   if(x||e.target.id==='billD'){$('#billD').classList.add('hide');return}
-  if(b){const o=findOrder(b.dataset.bill);if(!o)return;fontsReady();$('#billC').innerHTML=billHTML(o)+`<div class="btns"><button class="p" data-bpdf="${o.id}">📄 ${_t("PDF / ప్రింట్")}</button><button class="call" style="background:#25d366;border:0;color:#fff" data-bwa="${o.id}">WhatsApp ${_t("PDF బిల్లు")}</button><button class="s" data-billx>${_t("మూసివేయి")}</button></div><p class="mute" style="margin:0">${_t("WhatsApp నొక్కితే PDF బిల్లు లింక్‌తో కస్టమర్ చాట్ తెరుచుకుంటుంది.")}</p>`;$('#billD').classList.remove('hide');return}
+  if(b){const o=findOrder(b.dataset.bill);if(!o)return;fontsReady();$('#billC').innerHTML=billHTML(o)+`<div class="btns"><button class="p" data-bprint="${o.id}">🖨️ ${_t("ప్రింట్")}</button><button class="s" data-bpdf="${o.id}">📄 PDF</button><button class="call" style="background:#25d366;border:0;color:#fff" data-bwa="${o.id}">WhatsApp ${_t("PDF బిల్లు")}</button><button class="s" data-billx>${_t("మూసివేయి")}</button></div><p class="mute" style="margin:0">${_t("WhatsApp నొక్కితే PDF బిల్లు లింక్‌తో కస్టమర్ చాట్ తెరుచుకుంటుంది.")}</p>`;$('#billD').classList.remove('hide');return}
+  const bq=e.target.closest('[data-bprint]');if(bq){const o=findOrder(bq.dataset.bprint);if(o)printDoc(o);return}
   const bp=e.target.closest('[data-bpdf]');if(bp){const o=findOrder(bp.dataset.bpdf);if(o)pdfAction(o);return}
   const bw=e.target.closest('[data-bwa]');if(bw){const o=findOrder(bw.dataset.bwa);if(o)waBill(o);return}
-  if(sl){const o=findOrder(sl.dataset.slip);if(o)pdfAction(o,true)}});
+  if(sl){const o=findOrder(sl.dataset.slip);if(o)printDoc(o,true)}});
 
 // ---- 📶 ఆఫ్‌లైన్: స్టోర్లు, వస్తువులు చివరిసారి వచ్చినవి గుర్తుంచుకుని నెట్ లేకపోయినా చూపిస్తాం ----
 {const _api=api;api=async function(a,d={},quiet){const ck=a==='stores'?'off.stores':a==='products'?'off.prods.'+d.sid:a==='info'?'off.info':null;
