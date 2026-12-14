@@ -538,9 +538,12 @@ $('#lf').addEventListener('submit',run(async e=>{e.preventDefault();const m=$('#
   LS.set('ses',ses);await start()}));
 async function start(){$('#login').classList.add('hide');$('#logout').classList.remove('hide');
   startPing();
-  if(ses.role==='cust'){try{ses.cust=await api('login',{m:ses.m,name:ses.name,plat:PLAT,dk:LS.get('dk_'+ses.m)||''});ses.ctok=ses.cust.tok;LS.set('ses',ses)}catch(e){if(/అడ్మిన్|admin/i.test(e.message))return logout();if(e.message==='VERIFY'){const m=ses.m,n=ses.name;LS.del('ses');ses=null;$('#login').classList.remove('hide');$('#logout').classList.add('hide');$('#mob').value=m;$('#nm').value=n;return showVerify(m,n)}}
-    stores=await api('stores');$('#sub').textContent=_t('నమస్తే ')+ses.name;const c=ses.cust;
-    showPick()}
+  if(ses.role==='cust'){const cs=LS.get('c_stores');
+    // ఫోన్‌లో సేవ్ అయిన స్టోర్లతో వెంటనే ఓపెన్; లాగిన్, స్టోర్ల అప్‌డేట్ వెనకాల
+    const bg=async()=>{try{ses.cust=await api('login',{m:ses.m,name:ses.name,plat:PLAT,dk:LS.get('dk_'+ses.m)||''},!!cs);ses.ctok=ses.cust.tok;LS.set('ses',ses)}catch(e){if(/అడ్మిన్|admin/i.test(e.message)){logout();return false}if(e.message==='VERIFY'){const m=ses.m,n=ses.name;LS.del('ses');ses=null;$('#login').classList.remove('hide');$('#logout').classList.add('hide');$('#mob').value=m;$('#nm').value=n;showVerify(m,n);return false}}
+      const st=await api('stores',{},!!cs);LS.set('c_stores',st);stores=st;if(S){const ns=st.find(x=>x.id===S.id);if(ns){Object.assign(S,ns);if(!$('#shop').classList.contains('hide'))renderShopInfo()}}return true};
+    if(cs){stores=cs;$('#sub').textContent=_t('నమస్తే ')+ses.name;showPick();bg().catch(()=>{})}
+    else{if(await bg()===false)return;$('#sub').textContent=_t('నమస్తే ')+ses.name;showPick()}}
   else if(ses.role==='rider'){$('#rider').classList.remove('hide');await initRider()}
   else{$('#admin').classList.remove('hide');await initAdmin()}}
 function logout(){LS.del('ses');location.reload()}
@@ -586,13 +589,35 @@ const inRange=(l,st)=>!hasLL(st)||(l&&km(l,st)<=st.radius+Math.min(l.acc||0,300)
 $('#storeBtn').onclick=()=>{saveCust({sid:''});showPick()};
 
 // ---------- షాప్ ----------
-async function openStore(id){S=stores.find(s=>s.id===id);prods=await api('products',{sid:id});if(cust().sid!==id)saveCust({sid:id});cart=LS.get('cart'+id)||{};cat='all';
+async function openStore(id){S=stores.find(s=>s.id===id);const cp=LS.get('cp_'+id);if(cp&&cp.rows&&cp.rows.length){prods=cp.rows;setTimeout(()=>shopSync(true),50)}else prods=(await syncProds(id,false,false)).rows;if(cust().sid!==id)saveCust({sid:id});cart=LS.get('cart'+id)||{};cat='all';
   for(const k of Object.keys(cart))if(!prods.some(p=>p.id==k&&p.on))delete cart[k];
   kh={limit:0,balance:0};if(S.khata&&cust().credit>0)kh=await api('myKhata',{m:ses.m,sid:id},true).catch(()=>kh);
   $('#pick').classList.add('hide');$('#shop').classList.remove('hide');$('#cartBtn').classList.remove('hide');$('#storeBtn').classList.remove('hide');
   $('#sub').textContent=S.name;$$('[data-t]')[0].click();renderShop()}
 const keepCart=()=>S&&LS.set('cart'+S.id,cart);
 $('#q').oninput=()=>renderGrid();
+// ప్రొడక్ట్స్ సింక్: ఫోన్‌లో ఉన్నవాటి hash పంపి, మారినవి మాత్రమే తెస్తాం
+async function syncProds(sid,admin,quiet){const k=(admin?'ap_':'cp_')+sid,c=LS.get(k)||{ck:'',hs:{},rows:[]};
+  const r=await api('products',{sid,ck:c.ck||'',hs:c.hs||{}},quiet);
+  if(Array.isArray(r)){LS.set(k,{ck:'',hs:{},rows:r});return{rows:r,changed:true}}
+  if(r.same)return{rows:c.rows,changed:false};
+  const ids=new Set(r.ids),m=new Map((c.rows||[]).filter(p=>ids.has(p.id)).map(p=>[p.id,p])),hs={};
+  for(const id of r.ids)if(c.hs&&c.hs[id])hs[id]=c.hs[id];
+  r.rows.forEach(p=>{hs[p.id]=p._h;delete p._h;m.set(p.id,p)});
+  const rows=r.ids.map(id=>m.get(id)).filter(Boolean);
+  try{LS.set(k,{ck:r.ck,hs,rows})}catch(e){}
+  return{rows,changed:true}}
+// షాప్ తెరిచి ఉన్నప్పుడు వెనకాల సింక్. కార్ట్/ఆర్డర్ స్క్రీన్ తెరిచి ఉంటే అది అస్సలు మారదు.
+let shopSyncing=false;
+async function shopSync(quiet){if(!S||shopSyncing||!ses||ses.role!=='cust')return;shopSyncing=true;const sid=S.id;
+  try{const r=await syncProds(sid,false,quiet);if(!r.changed||!S||S.id!==sid)return;prods=r.rows;
+    const cartOpen=!$('#cartD').classList.contains('hide');
+    if(!cartOpen){let ch=false;for(const k of Object.keys(cart))if(!prods.some(p=>p.id==k&&p.on)){delete cart[k];ch=true}if(ch)keepCart()}
+    if(!$('#shop').classList.contains('hide')){renderGrid();if(!cartOpen)renderBar()}}
+  catch(e){}finally{shopSyncing=false}}
+setInterval(()=>{if(!document.hidden)shopSync(true)},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)shopSync(true)});
+function renderShopInfo(){try{renderShop()}catch(e){}}
 function renderShop(){const s=S,c=cust(),d=c.loc&&hasLL(s)?km(c.loc,s):null;
   $('#sinfo').innerHTML=`<span>${esc(s.addr)}</span>${d!=null?`<span>${_t("· మీకు")} ${kmT(d)}</span>`:''}${csv(s.slots).length?`<span>${_t("· డెలివరీ")} ${csv(s.slots).map(x=>esc(sT(x))).join(', ')}</span>`:s.time?`<span>${_t("· డెలివరీ")} ${esc(s.time)}</span>`:''}${s.phone?`<span>${_t("· ఫోన్")} <b>${esc(s.phone)}</b></span>`:''}`;
   $('#shut').classList.toggle('hide',s.open);
@@ -734,7 +759,7 @@ async function loadOrders(quiet){const before=orders.filter(o=>o.st==='new').len
   const now=orders.filter(o=>o.st==='new').length;if(quiet&&now>before)toast(`${now-before} ${_t("కొత్త ఆర్డర్ వచ్చింది!")}`);
   $('#lastUp').textContent=_t('చివరి అప్‌డేట్ ')+new Date().toLocaleTimeString(LOC,{hour:'numeric',minute:'2-digit'});renderOrders()}
 const curTab=()=>($$('[data-a]').find(b=>b.classList.contains('on'))||{}).dataset?.a||'orders';
-async function loadStore(){$('#sub').textContent=S.name;prods=await api('products',{sid:S.id});try{riders=await api('aRiders',{sid:S.id},true)}catch(e){riders=[]}await loadOrders();{const nl=prods.filter(p=>p.on&&isLow(p)).length;if(nl)setTimeout(()=>toast(`⚠️ ${nl} ${_t("వస్తువుల స్టాక్ తక్కువగా ఉంది")}`,1),1500)}renderProds();renderSet();renderPhone();if(ses.role==='super')renderStores();
+async function loadStore(){$('#sub').textContent=S.name;prods=(await syncProds(S.id,true,false)).rows;try{riders=await api('aRiders',{sid:S.id},true)}catch(e){riders=[]}await loadOrders();{const nl=prods.filter(p=>p.on&&isLow(p)).length;if(nl)setTimeout(()=>toast(`⚠️ ${nl} ${_t("వస్తువుల స్టాక్ తక్కువగా ఉంది")}`,1),1500)}renderProds();renderSet();renderPhone();if(ses.role==='super')renderStores();
   const t=curTab();if(t==='plan')await renderPlan();if(t==='asubs')await renderASubs();if(t==='khata')await renderKhata()}
 $('#aStore').onchange=run(async()=>{S=aStores.find(s=>s.id===+$('#aStore').value);af='all';await loadStore()});
 $('#refresh').onclick=run(async()=>{aStores=await api('aStores');S=aStores.find(s=>s.id===S.id)||aStores[0];fillStoreSel();await loadStore()});
@@ -1050,7 +1075,7 @@ let adding=false;
 function renderStores(){
   $('#stores').innerHTML=`<div class="row" style="margin-bottom:12px"><h3>${_t("అన్ని స్టోర్లు (")}${aStores.length})</h3><button class="o" id="addS">${adding?_t('రద్దు'):_t('+ కొత్త స్టోర్')}</button></div>
   ${adding?`<div style="margin-bottom:16px">${storeForm({...DEF},true,'n')}</div>`:''}
-  <div class="card"><table class="stack"><thead><tr><th>${_t("స్టోర్")}</th><th>${_t("పరిధి")}</th><th>${_t("ఈరోజు అమ్మకం")}</th><th>${_t("ఫోన్ చేయాల్సినవి")}</th><th>${_t("⚠️ తక్కువ స్టాక్")}</th><th>${_t("స్థితి")}</th></tr></thead><tbody>${aStores.map(s=>`<tr><td><b>${esc(s.name)}</b><br><span class="mute">${esc(s.addr)}${s.adminMob?_t(' · అడ్మిన్ ')+esc(s.adminMob):''}</span></td><td>${s.radius} ${_t("కి.మీ")}</td><td>${rs(s._today||0)}</td><td>${s._pending||0}</td><td>${s._low?`<b style="color:#d32f2f">${s._low}</b>`:0}</td><td>${s.open?_t('తెరిచి ఉంది'):_t('మూసి ఉంది')} <button class="s" data-go="${s.id}">${_t("చూడండి")}</button></td></tr>`).join('')}</tbody></table></div>
+  <div class="card"><table class="stack"><thead><tr><th>${_t("స్టోర్")}</th><th>${_t("పరిధి")}</th><th>${_t("ఈరోజు అమ్మకం")}</th><th>${_t("ఫోన్ చేయాల్సినవి")}</th><th>${_t("⚠️ తక్కువ స్టాక్")}</th><th>${_t("స్థితి")}</th></tr></thead><tbody>${aStores.map(s=>`<tr><td><b>${esc(s.name)}</b><br><span class="mute">${esc(s.addr)}${s.adminMob?_t(' · అడ్మిన్ ')+esc(s.adminMob):''}${s.vFrom||s.vTo?(()=>{const t=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),bad=(s.vFrom&&t<s.vFrom)||(s.vTo&&t>s.vTo);return ` · <b style="color:${bad?'#d32f2f':'#1f8a3b'}">${_t('వాలిడిటీ')} ${esc(s.vFrom||'…')} → ${esc(s.vTo||'…')}${bad?' ('+_t('అయిపోయింది')+')':''}</b>`})():''}</span></td><td>${s.radius} ${_t("కి.మీ")}</td><td>${rs(s._today||0)}</td><td>${s._pending||0}</td><td>${s._low?`<b style="color:#d32f2f">${s._low}</b>`:0}</td><td>${s.open?_t('తెరిచి ఉంది'):_t('మూసి ఉంది')} <button class="s" data-go="${s.id}">${_t("చూడండి")}</button></td></tr>`).join('')}</tbody></table></div>
   <div class="card" style="margin-top:12px"><h3>${_t("మెయిన్ అడ్మిన్ PIN మార్చండి")}</h3><div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="spin" type="password" inputmode="numeric" maxlength="6" placeholder="${_t("కొత్త 4–6 అంకెల PIN")}"><button class="p" id="spinS" style="flex:none">${_t("మార్చండి")}</button></div></div>`;
   $('#addS').onclick=()=>{adding=!adding;renderStores()};
   if(adding)bindForm({...DEF},true,'n',async()=>{adding=false;await loadStore();$$('[data-a]').find(b=>b.dataset.a==='prods').click()});
