@@ -752,11 +752,11 @@ function renderCart(){const s=sub(),f=fee(s),c=cust(),st=S,dc=disc(s),sv=mrpSum(
     const here=gps?loc:ol;
     if(hasLL(st)&&!here){pl.disabled=false;return msg(_t('మీరు ఇప్పుడు ఉన్న లొకేషన్ దొరకలేదు. స్టోర్ పరిధిలో నుంచి మాత్రమే ఆర్డర్ చేయవచ్చు — Location ఆన్ చేసి మళ్ళీ నొక్కండి.'))}
     if(!inRange(here,st)){pl.disabled=false;return msg(`${_t("మీరు ఇప్పుడు ఉన్న చోటు")} ${esc(st.name)} ${_t("డెలివరీ పరిధి")} (${st.radius} ${_t("కి.మీ")}) ${_t("బయట ఉంది — మీకు")} ${kmT(km(here,st))}. ${_t("పరిధిలో నుంచి మాత్రమే ఆర్డర్ చేయవచ్చు.")}`)}
-    try{const o=await api('order',{m:ses.m,sid:st.id,items:Object.entries(cart).map(([id,q])=>({id:+id,q})),dday:radio('cday'),slot:radio('cslot'),village:$('#cv')?$('#cv').value:'',addr:a,pm,lmode:gps?'gps':'addr',loc:loc?{lat:loc.lat,lng:loc.lng,acc:loc.acc||0}:null,oloc:ol?{lat:ol.lat,lng:ol.lng,acc:ol.acc||0}:null,coupon:CPN.code||'',usePts:!!usePts,ref:($('#cRef')&&$('#cRef').value.trim())||''});
+    try{const o=await api('order',{m:ses.m,sid:st.id,seenSub:s,items:Object.entries(cart).map(([id,q])=>({id:+id,q})),dday:radio('cday'),slot:radio('cslot'),village:$('#cv')?$('#cv').value:'',addr:a,pm,lmode:gps?'gps':'addr',loc:loc?{lat:loc.lat,lng:loc.lng,acc:loc.acc||0}:null,oloc:ol?{lat:ol.lat,lng:ol.lng,acc:ol.acc||0}:null,coupon:CPN.code||'',usePts:!!usePts,ref:($('#cRef')&&$('#cRef').value.trim())||''});
       if(!gps)Object.assign(ses.cust,{addr:a});Object.assign(ses.cust,{village:o.village});LS.set('ses',ses);cart={};pickedLoc=null;CPN={};usePts=false;keepCart();renderBar();renderGrid();if(pm==='KHATA')kh.balance+=o.tot;if(o.ptsUsed)ses.cust.pts=Math.max(0,(ses.cust.pts||0)-o.ptsUsed);LS.set('ses',ses);
       $('#cartC').innerHTML=`<h3>${_t("ఆర్డర్ #")}${o.id} ${_t("అందింది!")}</h3>${o.tot!==tot?`<p class="mute">${_t("ధరలు మారినందున మొత్తం")} ${rs(o.tot)} ${_t("అయింది.")}</p>`:''}<p><b>${dayLbl(o.dday)}${o.slot?' · '+esc(sT(o.slot)):''}</b> ${_t("డెలివరీ చేస్తాము.")} ${esc(st.name)} ${_t("నుంచి త్వరలో")} <b>${esc(ses.m)}</b> ${_t("నంబర్‌కి ఫోన్ చేసి ఆర్డర్ కన్ఫర్మ్ చేస్తారు.")}</p>${pm==='UPI'?upiBox(o,st):''}<button class="p" id="ok2">${_t("సరే")}</button>`;
       $('#ok2').onclick=closeD;askNotif();rememberSt([o])}
-    catch(e){msg(e.message);pl.disabled=false}}}
+    catch(e){msg(e.message);pl.disabled=false;if(/ధరలు మారాయి|అందుబాటులో లేవు|స్టాక్|మిగిలింది/.test(e.message))shopSync(true)}}}
 // పాల సబ్‌స్క్రిప్షన్ (కస్టమర్)
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(!b)return;const p=P(b.dataset.sub),c=cust();openD();
   $('#cartC').innerHTML=`<div class="row"><h3>${esc(pn(p))} ${_t("— రోజూ ఇంటికి")}</h3><button class="s" id="cx">${_t("మూసివేయి")}</button></div>
@@ -782,7 +782,9 @@ document.addEventListener('click',run(async e=>{const p=e.target.closest('[data-
   else return;await renderMySubs()}));
 $$('[data-t]').forEach(b=>b.onclick=run(async()=>{const t=b.dataset.t;$$('[data-t]').forEach(x=>x.classList.toggle('on',x===b));['buy','my','subs'].forEach(k=>$('#'+k).classList.toggle('hide',k!==t));
   if(t==='my'){$('#my').innerHTML=_t('<p class="mute">లోడ్ అవుతోంది…</p>');const l=await api('myOrders',{m:ses.m});
-    $('#my').innerHTML=(kh.balance>0?`<div class="mcard"><b>${_t("ఖాతా బాకీ:")} ${rs(kh.balance)}</b><span class="mute">${_t("పరిమితి")} ${rs(kh.limit)}</span></div>`:'')+(l.map(o=>oCard(o,false)).join('')||_t('<p class="mute">ఇంకా ఆర్డర్లు లేవు.</p>'));myOrders=l}
+    $('#my').innerHTML=(kh.balance>0?`<div class="mcard"><b>${_t("ఖాతా బాకీ:")} ${rs(kh.balance)}</b><span class="mute">${_t("పరిమితి")} ${rs(kh.limit)}</span></div>`:'')+(l.map(o=>oCard(o,false)).join('')||_t('<p class="mute">ఇంకా ఆర్డర్లు లేవు.</p>'))+`<div class="card" style="margin-top:18px"><b>${_t("నా అకౌంట్")}</b><p class="mute" style="margin:4px 0 10px">${_t("అకౌంట్ డిలీట్ చేస్తే మీ పేరు, చిరునామా, లొకేషన్ తొలగిస్తాము. పాత బిల్లులు లెక్కల కోసం మీ పేరు లేకుండా ఉంటాయి.")} <a href="privacy.html#delete" target="_blank">${_t("వివరాలు")}</a></p><button class="s" id="delAcc" style="color:#d32f2f;border-color:#d32f2f">🗑️ ${_t("నా అకౌంట్ డిలీట్ చేయండి")}</button></div>`;myOrders=l;
+    $('#delAcc').onclick=run(async()=>{if(!confirm(_t('మీ అకౌంట్ శాశ్వతంగా డిలీట్ అవుతుంది. మళ్ళీ వాడాలంటే కొత్తగా లాగిన్ అవ్వాలి. ఖచ్చితంగా డిలీట్ చేయాలా?')))return;await api('deleteAccount',{m:ses.m});
+      ['ses','c_stores','lastLoc','ost'].forEach(k=>LS.del(k));Object.keys(localStorage).filter(k=>/^gm\.(cart|cp_)/.test(k)).forEach(k=>localStorage.removeItem(k));alert(_t('మీ అకౌంట్ డిలీట్ అయింది.'));location.reload()})}
   if(t==='subs'){$('#subs').innerHTML=_t('<p class="mute">లోడ్ అవుతోంది…</p>');await renderMySubs()}}));
 let myOrders=[];
 document.addEventListener('click',e=>{const b=e.target.closest('[data-again]');if(!b)return;run(async()=>{const o=myOrders.find(x=>x.id==b.dataset.again);if(!o)return;
