@@ -1302,11 +1302,13 @@ async function pdfAction(o,slip){const name=`${slip?'Slip':'Bill'}-${o.id}.pdf`,
     if(w){w.location.href=u;return}const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove()}
   catch(e){if(w)w.close();toast(e.message||String(e),1)}finally{busy(false)}}
 // నేరుగా ప్రింట్: బిల్లు/స్లిప్ బొమ్మను పేజీలో పెట్టి ఫోన్/కంప్యూటర్ ప్రింట్ డైలాగ్ తెరుస్తాం (యాప్ లోపల అయితే PDF తెరుస్తాం, అక్కడ ప్రింట్ ఆప్షన్ ఉంటుంది)
-async function printDoc(o,slip){if(NATIVE||typeof window.print!=='function')return pdfAction(o,slip);
+function nativePrinter(){try{const C=window.Capacitor;if(!C)return null;if(C.Plugins&&C.Plugins.GMPrint&&C.Plugins.GMPrint.print)return()=>C.Plugins.GMPrint.print({name:'Grama Mart'});
+  if(C.isPluginAvailable&&C.isPluginAvailable('GMPrint')&&C.nativePromise)return()=>C.nativePromise('GMPrint','print',{name:'Grama Mart'})}catch(e){}return null}
+async function printDoc(o,slip){const NP=NATIVE?nativePrinter():null;if((NATIVE&&!NP)||(!NATIVE&&typeof window.print!=='function'))return pdfAction(o,slip);
   busy(true);try{await fontsReady();const cv=slip?slipCanvas(o):billCanvas(o);let pb=$('#printBox');if(!pb){pb=document.createElement('div');pb.id='printBox';document.body.appendChild(pb)}
     pb.innerHTML=`<img src="${cv.toDataURL('image/png')}" alt="">`;const im=pb.querySelector('img');await new Promise(r=>{if(im.complete)r();else{im.onload=r;im.onerror=r}})}
   catch(e){busy(false);return toast(e.message||String(e),1)}
-  busy(false);setTimeout(()=>window.print(),50)}
+  busy(false);setTimeout(()=>{if(NP)Promise.resolve(NP()).catch(()=>pdfAction(o,slip));else window.print()},50)}
 async function waBill(o){const num=ses&&ses.role==='cust'?'':'91'+o.m,w=NATIVE?null:window.open('','_blank');
   busy(true);try{const pdf=await makePdf(o),url=await pdfLink(o,pdf);
     const href=`https://wa.me/${num}?text=${encodeURIComponent(billText(o)+'\n\n📄 '+_t('PDF బిల్లు')+': '+url)}`;if(w)w.location.href=href;else openExt(href)}
