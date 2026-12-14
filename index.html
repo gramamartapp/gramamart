@@ -108,7 +108,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
   <div class="card locbox">
     <div class="pin"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg></div>
     <div><h3 style="font-size:22px">మీ దగ్గరి స్టోర్</h3><p id="locMsg" class="mute" style="margin:4px 0 10px">లొకేషన్ ఇస్తే మీ ప్రాంతానికి డెలివరీ చేసే స్టోర్లు మాత్రమే చూపిస్తాము.</p>
-    <button class="o" id="locBtn">లొకేషన్ ఆన్ చేయండి</button></div>
+    <button class="o hide" id="locBtn">లొకేషన్ మళ్ళీ తీసుకోండి</button></div>
   </div>
   <div id="nearList"></div>
   <div class="card" id="villBox"><h3>లొకేషన్ రాలేదా? మీ గ్రామం ఎంచుకోండి</h3>
@@ -565,11 +565,32 @@ function showPick(){$('#shop').classList.add('hide');$('#sbar').classList.add('h
   $('#villBox').classList.add('hide');S=null;locStores()}
 // ఇప్పుడు ఉన్న లొకేషన్ తీసుకుని, ఆ లొకేషన్ డెలివరీ పరిధిలో ఉన్న స్టోర్లు మాత్రమే చూపిస్తాం
 let locBusy=false;
-function locStores(){if(locBusy)return;locBusy=true;$('#nearList').innerHTML='';$('#locMsg').textContent=_t('మీరు ఇప్పుడు ఉన్న లొకేషన్ తీసుకుంటున్నాము…');$('#locBtn').disabled=true;
-  const ok=l=>{locBusy=false;$('#locBtn').disabled=false;const loc={lat:l.lat,lng:l.lng,acc:Math.round(l.acc||0)};saveCust({loc});listNear(loc,true,l.acc)};
-  const bad=m=>{locBusy=false;$('#locBtn').disabled=false;$('#locBtn').textContent=_t('లొకేషన్ మళ్ళీ తీసుకోండి');$('#locMsg').textContent=m;
-    $('#nearList').innerHTML=`<div class="card"><h3>${_t("📍 లొకేషన్ కావాలి")}</h3><p class="mute">${_t("మీ లొకేషన్ పరిధిలో డెలివరీ చేసే స్టోర్లు మాత్రమే చూపిస్తాము. ఫోన్‌లో Location / GPS ఆన్ చేసి, ఈ యాప్‌కి అనుమతి ఇచ్చి పైన బటన్ నొక్కండి.")}</p></div>`};
-  freshLoc().then(ok).catch(()=>getLoc(ok,bad))}
+// లాగిన్ అవ్వగానే: బటన్ అడగకుండా ఫోన్ GPS నుంచి ఖచ్చితమైన లొకేషన్ తీసుకుని దగ్గరి స్టోర్లు చూపిస్తాం.
+// ఒక్క స్టోర్ మాత్రమే ఉంటే (లేదా చివరిసారి వాడిన స్టోర్ పరిధిలో ఉంటే) నేరుగా ఆ స్టోర్ తెరుస్తాం.
+let waitLoc=false;var locDenied=false;
+function onLiveLoc(l){if(waitLoc&&!locBusy&&!S&&!$('#pick').classList.contains('hide')&&l&&l.acc<=150){waitLoc=false;locStores()}}
+function locStores(){if(locBusy)return;locBusy=true;waitLoc=false;
+  $('#locBtn').classList.add('hide');$('#villBox').classList.add('hide');
+  $('#locMsg').textContent=_t('మీ ఖచ్చితమైన లొకేషన్ తీసుకుంటున్నాము…');
+  $('#nearList').innerHTML=`<div class="card"><p class="mute" style="margin:0">⏳ ${_t("మీ దగ్గరి స్టోర్లు వెతుకుతున్నాము…")}</p></div>`;
+  const nearOf=l=>stores.filter(x=>hasLL(x)&&km(l,x)<=x.radius);
+  const show=l=>{const loc={lat:l.lat,lng:l.lng,acc:Math.round(l.acc||0)};saveCust({loc});$('#locBtn').classList.remove('hide');$('#locBtn').disabled=false;listNear(loc,true,l.acc)};
+  // ఫోన్‌లో ఇప్పటికే ఉన్న తాజా లొకేషన్ (30 నిమి లోపు, ±150 మీ.) తో పరిధిలో స్టోర్ ఉంటే వెంటనే చూపిస్తాం
+  const q=LIVE&&Date.now()-LIVE.t<1800000&&LIVE.acc<=150?LIVE:null,quick=!!(q&&nearOf(q).length);
+  if(quick)show(q);
+  preciseLoc(15000,30).then(l=>{locBusy=false;
+    if(!quick){show(l);return}
+    // వెనకాల వచ్చిన ఖచ్చితమైన లొకేషన్‌తో మళ్ళీ సరిచూడటం
+    saveCust({loc:{lat:l.lat,lng:l.lng,acc:Math.round(l.acc||0)}});
+    if(S){if(hasLL(S)&&km(l,S)>S.radius){const nr=nearOf(l);if(nr.length===1&&nr[0].id!==S.id){toast(`📍 ${_t("మీరు ఇప్పుడు ఉన్న చోటుకి దగ్గరి స్టోర్:")} ${nr[0].name}`);run(openStore)(nr[0].id)}else if(nr.length>1){showPick()}}}
+    else if(!$('#pick').classList.contains('hide'))listNear({lat:l.lat,lng:l.lng,acc:Math.round(l.acc||0)},true,l.acc)})
+  .catch(e=>{locBusy=false;if(quick)return;
+    const ll=LIVE&&Date.now()-LIVE.t<864e5?LIVE:null;
+    if(ll&&nearOf(ll).length&&!locDenied){show(ll);return}
+    waitLoc=!locDenied;$('#locBtn').classList.remove('hide');$('#locBtn').disabled=false;$('#locBtn').textContent=_t('మళ్ళీ ప్రయత్నించండి');
+    $('#locMsg').textContent=locDenied?_t('లొకేషన్ అనుమతి ఇవ్వలేదు.'):_t('GPS సిగ్నల్ కోసం చూస్తున్నాము…');
+    $('#nearList').innerHTML=`<div class="card"><h3>${_t("📍 లొకేషన్ రాలేదు")}</h3><p class="mute">${locDenied?_t("ఫోన్ సెట్టింగ్స్‌లో ఈ యాప్‌కి Location అనుమతి ఇవ్వండి. అనుమతి ఇచ్చాక స్టోర్లు ఆటోమేటిక్‌గా వస్తాయి."):_t("ఫోన్‌లో Location / GPS ఆన్ చేయండి. GPS దొరకగానే స్టోర్లు ఆటోమేటిక్‌గా వస్తాయి — బటన్ నొక్కాల్సిన అవసరం లేదు.")}</p></div>`;
+    $('#villBox').classList.remove('hide')})}
 $('#locBtn').onclick=()=>locStores();
 function sCard(s,d){return `<button class="sc" data-open="${s.id}"><span class="row"><b>${esc(s.name)}</b>${d!=null?`<span class="km">${kmT(d)}</span>`:''}</span>
   <span class="mute">${esc(s.addr)}</span>${d!=null?`<div class="rad"><i style="width:${Math.min(100,d/s.radius*100)}%"></i></div><span class="mute">${s.radius} ${_t("కి.మీ పరిధిలో డెలివరీ ·")} ${rs(s.free)} ${_t("పైన ఉచితం")}</span>`:''}
@@ -1087,10 +1108,16 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!
 applyStatic();$('#langBtn').onclick=()=>setLang(LANG==='en'?'te':'en');
 let pickedLoc=null,lhSel='1',LIVE=null;
 // లైవ్ లొకేషన్: యాప్ తెరిచి ఉన్నంత సేపు ఫోన్ GPS చూస్తూ ఉంటుంది
-(function(){const ll=LS.get('lastLoc');if(ll&&ll.t)LIVE=ll;try{if(navigator.geolocation)navigator.geolocation.watchPosition(p=>{LIVE={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy),t:Date.now()};LS.set('lastLoc',LIVE);const g=$('#gpsMsg');if(g)g.textContent=locLine()},()=>{},{enableHighAccuracy:true,maximumAge:30000,timeout:30000})}catch(e){}})();
-function freshLoc(){const t0=Date.now();return new Promise((ok,bad)=>{if(LIVE&&t0-LIVE.t<20000)return ok(LIVE);if(!navigator.geolocation)return bad(new Error('no'));let done=false;const fin=v=>{if(!done){done=true;clearInterval(iv);v?ok(v):bad(new Error('timeout'))}};
-  const iv=setInterval(()=>{if(LIVE&&LIVE.t>=t0)fin(LIVE);else if(Date.now()-t0>15000)fin(null)},300);
-  navigator.geolocation.getCurrentPosition(p=>{LIVE={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy),t:Date.now()};LS.set('lastLoc',LIVE);fin(LIVE)},()=>{},{enableHighAccuracy:true,maximumAge:0,timeout:15000})})}
+(function(){const ll=LS.get('lastLoc');if(ll&&ll.t)LIVE=ll;try{if(navigator.geolocation)navigator.geolocation.watchPosition(p=>{LIVE={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy),t:Date.now()};LS.set('lastLoc',LIVE);const g=$('#gpsMsg');if(g)g.textContent=locLine();try{onLiveLoc(LIVE)}catch(e){}},()=>{},{enableHighAccuracy:true,maximumAge:30000,timeout:30000})}catch(e){}})();
+// ఖచ్చితమైన లొకేషన్: GPS ±good మీ. లోపు వచ్చే వరకు (గరిష్టం ms) ఆగుతుంది; రాకపోతే అప్పటికి వచ్చిన బెస్ట్ ఇస్తుంది
+function preciseLoc(ms=15000,good=30){return new Promise((ok,bad)=>{const t0=Date.now();let best=LIVE&&t0-LIVE.t<60000?LIVE:null,done=false,wid=null;
+  if(best&&best.acc<=good)return ok(best);
+  if(!navigator.geolocation)return best?ok(best):bad(new Error('no'));
+  const fin=()=>{if(done)return;done=true;clearInterval(iv);try{if(wid!==null)navigator.geolocation.clearWatch(wid)}catch(e){}best?ok(best):bad(new Error(locDenied?'denied':'timeout'))};
+  const take=l=>{if(!best||l.acc<=best.acc||Date.now()-best.t>60000)best=l;if(l.acc<=good)fin()};
+  const iv=setInterval(()=>{if(LIVE&&LIVE.t>=t0)take(LIVE);if(Date.now()-t0>ms)fin()},300);
+  try{wid=navigator.geolocation.watchPosition(p=>{locDenied=false;const l={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy),t:Date.now()};LIVE=l;LS.set('lastLoc',l);take(l)},e=>{if(e.code===1){locDenied=true;fin()}},{enableHighAccuracy:true,maximumAge:0,timeout:ms})}catch(e){fin()}})}
+function freshLoc(){return preciseLoc(15000,30)}
 const locLine=()=>LIVE&&Date.now()-LIVE.t<600000?`✅ ${_t("మీ లొకేషన్ దొరికింది")} (±${LIVE.acc} ${_t("మీ.")})${LIVE.acc>100?' — '+_t('ఖచ్చితత్వం తక్కువ, బయటకి వచ్చి/GPS ఆన్ చేసి ఉంచండి'):''}`:_t('లొకేషన్ తీసుకుంటున్నాము… GPS ఆన్ చేసి ఉంచండి.');
 // మ్యాప్‌లో ఇల్లు ఎంచుకోవడం: పిన్‌ని లాగండి లేదా మ్యాప్‌పై నొక్కండి
 function pickOnMap(start){return new Promise(async res=>{const d=document.createElement('div');d.className='dlg';d.style.zIndex=60;
