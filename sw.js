@@ -25,7 +25,7 @@ self.addEventListener('fetch', e => {
     })));
     return;
   }
-  if (/fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net|upload\.wikimedia\.org/.test(u.host)) {
+  if (/fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net|upload\.wikimedia\.org|drive\.google\.com|googleusercontent\.com/.test(u.host)) {
     e.respondWith(caches.open(ASSETS).then(c => c.match(r).then(m => m || fetch(r).then(res => { if (res.ok || res.type === 'opaque') c.put(r, res.clone()); return res; }))));
   }
 });
