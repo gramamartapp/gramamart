@@ -569,6 +569,8 @@ let locBusy=false;
 // ఒక్క స్టోర్ మాత్రమే ఉంటే (లేదా చివరిసారి వాడిన స్టోర్ పరిధిలో ఉంటే) నేరుగా ఆ స్టోర్ తెరుస్తాం.
 let waitLoc=false;var locDenied=false;
 function onLiveLoc(l){if(waitLoc&&!locBusy&&!S&&!$('#pick').classList.contains('hide')&&l&&l.acc<=150){waitLoc=false;locStores()}}
+// సెట్టింగ్స్‌లో అనుమతి/GPS ఆన్ చేసి యాప్‌కి తిరిగి వచ్చినప్పుడు బటన్ లేకుండానే మళ్ళీ ప్రయత్నం
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ses&&ses.role==='cust'&&!S&&!locBusy&&(waitLoc||locDenied)&&!$('#pick').classList.contains('hide'))locStores()});
 function locStores(){if(locBusy)return;locBusy=true;waitLoc=false;
   $('#locBtn').classList.add('hide');$('#villBox').classList.add('hide');
   $('#locMsg').textContent=_t('మీ ఖచ్చితమైన లొకేషన్ తీసుకుంటున్నాము…');
@@ -589,7 +591,7 @@ function locStores(){if(locBusy)return;locBusy=true;waitLoc=false;
     if(ll&&nearOf(ll).length&&!locDenied){show(ll);return}
     waitLoc=!locDenied;$('#locBtn').classList.remove('hide');$('#locBtn').disabled=false;$('#locBtn').textContent=_t('మళ్ళీ ప్రయత్నించండి');
     $('#locMsg').textContent=locDenied?_t('లొకేషన్ అనుమతి ఇవ్వలేదు.'):_t('GPS సిగ్నల్ కోసం చూస్తున్నాము…');
-    $('#nearList').innerHTML=`<div class="card"><h3>${_t("📍 లొకేషన్ రాలేదు")}</h3><p class="mute">${locDenied?_t("ఫోన్ సెట్టింగ్స్‌లో ఈ యాప్‌కి Location అనుమతి ఇవ్వండి. అనుమతి ఇచ్చాక స్టోర్లు ఆటోమేటిక్‌గా వస్తాయి."):_t("ఫోన్‌లో Location / GPS ఆన్ చేయండి. GPS దొరకగానే స్టోర్లు ఆటోమేటిక్‌గా వస్తాయి — బటన్ నొక్కాల్సిన అవసరం లేదు.")}</p></div>`;
+    $('#nearList').innerHTML=`<div class="card"><h3>${_t("📍 లొకేషన్ రాలేదు")}</h3><p class="mute">${locDenied?_t("ఫోన్ సెట్టింగ్స్‌లో ఈ యాప్‌కి Location అనుమతి ఇవ్వండి. అనుమతి ఇచ్చి ఈ యాప్‌కి తిరిగి రాగానే స్టోర్లు ఆటోమేటిక్‌గా వస్తాయి."):_t("ఫోన్‌లో Location / GPS ఆన్ చేయండి. GPS దొరకగానే స్టోర్లు ఆటోమేటిక్‌గా వస్తాయి — బటన్ నొక్కాల్సిన అవసరం లేదు.")}</p></div>`;
     $('#villBox').classList.remove('hide')})}
 $('#locBtn').onclick=()=>locStores();
 function sCard(s,d){return `<button class="sc" data-open="${s.id}"><span class="row"><b>${esc(s.name)}</b>${d!=null?`<span class="km">${kmT(d)}</span>`:''}</span>
