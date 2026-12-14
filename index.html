@@ -118,6 +118,11 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 
 <style>
 .culist{overflow-x:auto}.cur{display:grid;grid-template-columns:minmax(140px,1.6fr) 110px 70px 90px 56px minmax(160px,2fr);gap:8px;align-items:center;padding:8px 4px;border-bottom:1px solid rgba(127,127,127,.2);white-space:nowrap;font-size:14px;min-width:680px}.cur span{overflow:hidden;text-overflow:ellipsis}.cuh{font-size:12px;opacity:.7;font-weight:700}
+.sbn{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#1f8a3b,#2fb35a);color:#fff;border:3px solid #f8cb46;border-radius:18px;padding:12px 14px;margin-bottom:12px;box-shadow:0 8px 20px rgba(31,138,59,.35)}
+.sbn:empty{display:none}.sbn .sbi{font-size:32px;line-height:1}.sbn .sbt{min-width:0}.sbn small{display:block;font-size:12.5px;opacity:.95}.sbn b{display:block;font-size:21px;line-height:1.25;margin:2px 0;overflow-wrap:anywhere}
+.sbn button{margin-left:auto;flex:none;background:#fff;color:#1f8a3b;border:0;border-radius:12px;padding:9px 14px;font-weight:800;min-height:0}
+#q{min-height:58px!important;font-size:17px!important;font-weight:600;border:2.5px solid var(--g,#1f8a3b)!important;background-color:var(--card)!important;box-shadow:0 0 0 4px rgba(31,138,59,.14),0 6px 18px rgba(16,24,40,.12)!important}
+#q::placeholder{color:#5b6472;opacity:1;font-weight:500}#q:focus{outline:none;box-shadow:0 0 0 5px rgba(248,203,70,.55),0 6px 18px rgba(16,24,40,.14)!important;border-color:#f8cb46!important}
 #printBox{display:none}@media print{body>*:not(#printBox){display:none!important}body::before{display:none!important}#printBox{display:block!important}#printBox img{width:148mm;max-width:100%;display:block;margin:0 auto}@page{margin:8mm}}
 #shop{padding:20px 16px 40px}
 .shut{background:#b3261e;color:#fff;padding:10px 16px;border-radius:12px;margin-bottom:12px}
@@ -144,6 +149,7 @@ tr.offr td{opacity:.55}tr.offr td:last-child{opacity:1}.lowq input[data-q=set]{b
 <section id="shop" class="wrap hide">
   <div class="tabs"><button class="s on" data-t="buy">కొనుగోలు</button><button class="s" data-t="my">నా ఆర్డర్లు</button><button class="s" data-t="subs">రోజువారీ పాలు</button></div>
   <div id="buy">
+    <div class="sbn" id="sbn"></div>
     <div class="sinfo mute" id="sinfo"></div>
     <div id="monthly"></div>
     <div id="shut" class="shut hide">ఈ స్టోర్ ప్రస్తుతం మూసి ఉంది. ఆర్డర్లు తర్వాత తీసుకుంటాము.</div>
@@ -666,6 +672,9 @@ setInterval(()=>{if(!document.hidden)shopSync(true)},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)shopSync(true)});
 function renderShopInfo(){try{renderShop()}catch(e){}}
 function renderShop(){const s=S,c=cust(),d=c.loc&&hasLL(s)?km(c.loc,s):null;
+  // ఎంచుకున్న స్టోర్: పైన స్పష్టంగా హైలైట్
+  $('#sbn').innerHTML=`<span class="sbi">🏪</span><div class="sbt"><small>${_t("మీరు ఎంచుకున్న స్టోర్")}</small><b>${esc(s.name)}</b><small>${s.open?'🟢 '+_t('తెరిచి ఉంది'):'🔴 '+_t('ప్రస్తుతం మూసి ఉంది')}${d!=null?' · '+kmT(d):''}</small></div><button type="button" id="sbnChg">${_t("మార్చండి")}</button>`;
+  $('#sbnChg').onclick=()=>{saveCust({sid:''});showPick()};
   $('#sinfo').innerHTML=`<span>${esc(s.addr)}</span>${d!=null?`<span>${_t("· మీకు")} ${kmT(d)}</span>`:''}${csv(s.slots).length?`<span>${_t("· డెలివరీ")} ${csv(s.slots).map(x=>esc(sT(x))).join(', ')}</span>`:s.time?`<span>${_t("· డెలివరీ")} ${esc(s.time)}</span>`:''}${s.phone?`<span>${_t("· ఫోన్")} <b>${esc(s.phone)}</b></span>`:''}`;
   $('#shut').classList.toggle('hide',s.open);
   $('#offers').innerHTML=[rs(s.free)+_t(' పైన ఉచిత డెలివరీ'),...(s.discPct>0?[rs(s.discMin)+_t(' పైన ఆర్డర్‌కి ')+s.discPct+_t('% అదనపు తగ్గింపు')]:[]),...(csv(s.preCats).length?[_t('కూరగాయలు ముందు రోజు ఆర్డర్ చేస్తే ఉదయమే తాజాగా')]:[]),...(csv(s.subCats).length?[_t('పాలు రోజూ ఇంటికి — సబ్‌స్క్రైబ్ చేయండి')]:[]),...s.offers.split('\n').map(x=>x.trim()).filter(Boolean)].map(t=>`<div>${esc(t)}</div>`).join('');
